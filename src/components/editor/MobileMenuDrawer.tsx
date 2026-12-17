@@ -94,18 +94,18 @@ export function MobileMenuDrawer({
 
       {/* Slide-in Drawer Container on the RIGHT */}
       <div
-        className="relative w-[85vw] max-w-[340px] h-full flex flex-col z-10 select-none shadow-2xl ml-auto bg-[#161e27] border-l border-[#273444] animate-drawer-slide-in"
+        className="relative w-[85vw] max-w-[340px] h-full flex flex-col z-10 select-none shadow-e4 ml-auto bg-surface border-l border-line animate-drawer-slide-in"
       >
         {/* Drawer Header with Safe-Area Clearance */}
-        <div className="pt-[max(env(safe-area-inset-top),16px)] px-4 pb-3 border-b border-[#273444] flex items-center justify-between shrink-0 bg-[#0b0f14]/80">
+        <div className="pt-[max(env(safe-area-inset-top),16px)] px-4 pb-3 border-b border-line flex items-center justify-between shrink-0 bg-canvas/80">
           <BrandLogo size="sm" clickable={false} badgeText="MENU" />
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#38bdf8]/10 transition-all touch-manipulation cursor-pointer border border-[#273444]"
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-muted hover:text-strong hover:bg-accent/10 transition-all touch-manipulation cursor-pointer border border-line"
             title="Close Menu"
           >
-            <X className="w-5 h-5 text-[#38bdf8]" />
+            <X className="w-5 h-5 text-accent" />
           </button>
         </div>
 
@@ -123,7 +123,7 @@ export function MobileMenuDrawer({
                   onClose();
                 }
               }}
-              className="min-h-[46px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#111820] border border-[#273444] text-[#38bdf8] hover:border-[#38bdf8]/40 font-semibold text-xs active:scale-95 transition-all touch-manipulation cursor-pointer"
+              className="min-h-11 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-sunken border border-line text-accent hover:border-accent/40 font-semibold text-xs active:scale-95 transition-all touch-manipulation cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>Upload Photo</span>
@@ -135,7 +135,7 @@ export function MobileMenuDrawer({
                 onOpenExport();
                 onClose();
               }}
-              className="min-h-[46px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#38bdf8] hover:bg-[#0284c7] text-[#0b0f14] font-bold text-xs shadow-md shadow-[#38bdf8]/20 active:scale-95 transition-all touch-manipulation cursor-pointer"
+              className="min-h-11 flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-accent hover:bg-accent-lo text-oncolor font-bold text-xs shadow-e2 active:scale-95 transition-all touch-manipulation cursor-pointer"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
               <span>Export</span>
@@ -144,19 +144,19 @@ export function MobileMenuDrawer({
 
           {/* Current Loaded File Readout */}
           {currentImageName && (
-            <div className="p-3 rounded-2xl bg-[#111820] border border-[#273444] flex items-center justify-between">
-              <span className="text-[10px] font-mono tracking-wider text-[#94a3b8] uppercase font-semibold">
+            <div className="p-3 rounded-2xl bg-sunken border border-line flex items-center justify-between">
+              <span className="text-2xs font-mono tracking-wider text-muted uppercase font-semibold">
                 Active Image
               </span>
-              <span className="text-xs font-semibold text-[#f8fafc] truncate max-w-[180px]">
+              <span className="text-xs font-semibold text-strong truncate max-w-[180px]">
                 {currentImageName}
               </span>
             </div>
           )}
 
           {/* Studio Tools: Undo, Redo, Compare */}
-          <div className="p-3.5 rounded-2xl bg-[#111820] border border-[#273444] space-y-2.5">
-            <span className="text-[10px] font-mono tracking-wider text-[#38bdf8] uppercase font-semibold">
+          <div className="p-3 rounded-2xl bg-sunken border border-line space-y-2">
+            <span className="text-2xs font-mono tracking-wider text-accent uppercase font-semibold">
               Studio Tools
             </span>
             <div className="grid grid-cols-3 gap-2">
@@ -164,56 +164,53 @@ export function MobileMenuDrawer({
                 type="button"
                 onClick={onUndo}
                 disabled={!canUndo}
-                className={`min-h-[48px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation ${
-                  canUndo
-                    ? 'bg-[#161e27] border-[#273444] text-[#f8fafc] hover:bg-[#38bdf8]/10 cursor-pointer active:scale-95'
-                    : 'bg-transparent border-transparent text-slate-700 cursor-not-allowed'
+                className={`min-h-12 flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation ${ canUndo
+                    ? 'bg-surface border-line text-strong hover:bg-accent/10 cursor-pointer active:scale-95'
+                    : 'bg-transparent border-transparent text-faint cursor-not-allowed'
                 }`}
               >
-                <Undo2 className="w-4 h-4 mb-0.5 text-[#38bdf8]" />
-                <span className="text-[10px]">Undo</span>
+                <Undo2 className="w-4 h-4 mb-0.5 text-accent" />
+                <span className="text-2xs">Undo</span>
               </button>
 
               <button
                 type="button"
                 onClick={onRedo}
                 disabled={!canRedo}
-                className={`min-h-[48px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation ${
-                  canRedo
-                    ? 'bg-[#161e27] border-[#273444] text-[#f8fafc] hover:bg-[#38bdf8]/10 cursor-pointer active:scale-95'
-                    : 'bg-transparent border-transparent text-slate-700 cursor-not-allowed'
+                className={`min-h-12 flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation ${ canRedo
+                    ? 'bg-surface border-line text-strong hover:bg-accent/10 cursor-pointer active:scale-95'
+                    : 'bg-transparent border-transparent text-faint cursor-not-allowed'
                 }`}
               >
-                <Redo2 className="w-4 h-4 mb-0.5 text-[#38bdf8]" />
-                <span className="text-[10px]">Redo</span>
+                <Redo2 className="w-4 h-4 mb-0.5 text-accent" />
+                <span className="text-2xs">Redo</span>
               </button>
 
               <button
                 type="button"
                 onClick={onToggleCompare}
-                className={`min-h-[48px] flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation cursor-pointer active:scale-95 ${
-                  showCompare
-                    ? 'bg-[#38bdf8]/20 border-[#38bdf8]/50 text-[#38bdf8]'
-                    : 'bg-[#161e27] border-[#273444] text-[#94a3b8]'
+                className={`min-h-12 flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all touch-manipulation cursor-pointer active:scale-95 ${ showCompare
+                    ? 'bg-accent/20 border-accent/50 text-accent'
+                    : 'bg-surface border-line text-muted'
                 }`}
               >
-                <SplitSquareVertical className="w-4 h-4 mb-0.5 text-[#38bdf8]" />
-                <span className="text-[10px]">Compare</span>
+                <SplitSquareVertical className="w-4 h-4 mb-0.5 text-accent" />
+                <span className="text-2xs">Compare</span>
               </button>
             </div>
           </div>
 
           {/* Print & Reset Utilities */}
-          <div className="space-y-2 pt-2 border-t border-[#273444]">
+          <div className="space-y-2 pt-2 border-t border-line">
             <button
               type="button"
               onClick={() => {
                 onOpenPrint();
                 onClose();
               }}
-              className="w-full min-h-[46px] p-2.5 rounded-xl bg-[#111820] hover:bg-[#38bdf8]/10 border border-[#273444] text-[#f8fafc] text-xs flex items-center gap-2.5 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
+              className="w-full min-h-11 p-2 rounded-xl bg-sunken hover:bg-accent/10 border border-line text-strong text-xs flex items-center gap-2 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
             >
-              <Printer className="w-4 h-4 text-[#38bdf8]" />
+              <Printer className="w-4 h-4 text-accent" />
               <span>Print Scale Reference Sheet</span>
             </button>
 
@@ -224,9 +221,9 @@ export function MobileMenuDrawer({
                   onOpenPermissions();
                   onClose();
                 }}
-                className="w-full min-h-[46px] p-2.5 rounded-xl bg-[#111820] hover:bg-[#38bdf8]/10 border border-[#273444] text-[#f8fafc] text-xs flex items-center gap-2.5 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
+                className="w-full min-h-11 p-2 rounded-xl bg-sunken hover:bg-accent/10 border border-line text-strong text-xs flex items-center gap-2 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
               >
-                <ShieldCheck className="w-4 h-4 text-[#38bdf8]" />
+                <ShieldCheck className="w-4 h-4 text-accent" />
                 <span>Storage & Media Permissions</span>
               </button>
             )}
@@ -237,17 +234,17 @@ export function MobileMenuDrawer({
                 onResetAll();
                 onClose();
               }}
-              className="w-full min-h-[46px] p-2.5 rounded-xl bg-[#111820] hover:bg-rose-500/15 border border-[#273444] hover:border-rose-500/30 text-[#94a3b8] hover:text-rose-300 text-xs flex items-center gap-2.5 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
+              className="w-full min-h-11 p-2 rounded-xl bg-sunken hover:bg-danger/10 border border-line hover:border-danger/40 text-muted hover:text-danger text-xs flex items-center gap-2 transition-all touch-manipulation cursor-pointer active:scale-[0.98]"
             >
-              <RotateCcw className="w-4 h-4 text-rose-400" />
+              <RotateCcw className="w-4 h-4 text-danger" />
               <span>Reset All Studio Settings</span>
             </button>
           </div>
         </div>
 
         {/* Drawer Footer with Safe-Area Clearance */}
-        <div className="pb-[max(calc(env(safe-area-inset-bottom)+16px),30px)] pt-3 px-4 border-t border-[#273444] bg-[#0b0f14]/90 text-center shrink-0">
-          <span className="text-[9px] font-mono tracking-widest text-[#94a3b8] uppercase">
+        <div className="pb-[max(calc(env(safe-area-inset-bottom)+16px),30px)] pt-3 px-4 border-t border-line bg-canvas/90 text-center shrink-0">
+          <span className="text-2xs font-mono tracking-widest text-muted uppercase">
             Architectural Precision Studio
           </span>
         </div>

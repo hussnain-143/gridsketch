@@ -95,18 +95,18 @@ export function BentoWorkbench({
       }}
     >
       {/* Bento Top Header & Minimalist Filter Chips */}
-      <div className="p-3 border-b border-[rgba(125,211,252,0.1)] bg-[rgba(15,21,36,0.5)] backdrop-blur-md shrink-0 space-y-2">
+      <div className="p-3 border-b border-hairline bg-surface backdrop-blur-md shrink-0 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#7dd3fc] shadow-[0_0_10px_#7dd3fc]" />
-            <h2 className="text-xs font-semibold text-[#f0f6fc] tracking-wider uppercase">
-              Glacier Studio Cards
+            <span className="w-2 h-2 rounded-full bg-accent" />
+            <h2 className="text-xs font-semibold text-strong tracking-wider uppercase">
+              Studio Controls
             </h2>
           </div>
           {onCloseMobileDrawer && (
             <button
               onClick={onCloseMobileDrawer}
-              className="md:hidden px-2.5 py-0.5 rounded-lg bg-[#7dd3fc] text-[#0a0e1a] text-xs font-semibold shadow-xs"
+              className="md:hidden px-2.5 py-0.5 rounded-lg bg-accent text-oncolor text-xs font-semibold shadow-xs"
             >
               Done
             </button>
@@ -124,10 +124,9 @@ export function BentoWorkbench({
                 type="button"
                 onClick={() => setActiveFilter(tab.id)}
                 title={tab.label}
-                className={`p-1.5 rounded-lg transition-all shrink-0 ${
-                  active
-                    ? 'bg-[#7dd3fc] text-[#0a0e1a] shadow-[0_0_15px_rgba(125,211,252,0.3)]'
-                    : 'bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/15 text-[#94a3b8] hover:text-[#f0f6fc] border border-[rgba(125,211,252,0.1)]'
+                className={`p-1.5 rounded-lg transition-all shrink-0 ${ active
+                    ? 'bg-accent text-oncolor'
+                    : 'bg-surface hover:bg-accent/15 text-muted hover:text-strong border border-hairline'
                 }`}
               >
                 <Icon className="w-4 h-4" />

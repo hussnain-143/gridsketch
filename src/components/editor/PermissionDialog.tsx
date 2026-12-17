@@ -6,9 +6,9 @@ import {
   HardDriveDownload,
   FolderDown,
   Image as ImageIcon,
-  X,
   Lock,
 } from 'lucide-react';
+import { Dialog } from './common/Dialog';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem } from '@capacitor/filesystem';
 
@@ -56,8 +56,6 @@ export function PermissionDialog({
 }: PermissionDialogProps) {
   const [isRequesting, setIsRequesting] = useState<boolean>(false);
 
-  if (!isOpen) return null;
-
   const handleRequestPermission = async () => {
     setIsRequesting(true);
     try {
@@ -84,85 +82,44 @@ export function PermissionDialog({
     }
   };
 
+  const features = [
+    {
+      icon: FolderDown,
+      title: 'Direct Device Downloads',
+      body:
+        'Saves high-resolution PNG, JPG, and multi-tile PDF reference sheets directly to your device Documents & Downloads folder.',
+      tone: 'accent' as const,
+    },
+    {
+      icon: ImageIcon,
+      title: 'Photo & Gallery Access',
+      body:
+        'Lets you load custom reference photos and portraits directly onto the calibrated drafting grid.',
+      tone: 'accent' as const,
+    },
+    {
+      icon: Lock,
+      title: '100% Private & On-Device',
+      body:
+        'Your images never leave your phone. All grid calibration and pixel processing is performed locally on your device.',
+      tone: 'success' as const,
+    },
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in no-print">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="permission-dialog-title"
-        className="w-full max-w-md rounded-2xl bg-[#0e141d] border border-[#273444] shadow-2xl overflow-hidden flex flex-col animate-scale-up"
-      >
-        {/* Header Ribbon with Glowing Cyan Blueprint Shield */}
-        <div className="relative pt-6 pb-4 px-6 flex flex-col items-center text-center bg-gradient-to-b from-[#16212e] to-[#0e141d] border-b border-[#273444]/60">
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-1.5 rounded-xl text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#161e27] transition-all cursor-pointer"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
-          {/* Icon Badge */}
-          <div className="w-14 h-14 rounded-2xl bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] flex items-center justify-center mb-3 shadow-[0_0_24px_rgba(56,189,248,0.25)]">
-            <ShieldCheck className="w-7 h-7 stroke-[2]" />
-          </div>
-
-          <h2
-            id="permission-dialog-title"
-            className="text-base font-bold text-[#f8fafc] tracking-tight"
-          >
-            {title}
-          </h2>
-          <p className="text-xs text-[#94a3b8] mt-1 max-w-xs leading-relaxed">
-            {description}
-          </p>
-        </div>
-
-        {/* Feature Explanations */}
-        <div className="p-5 space-y-3 text-xs bg-[#0e141d]">
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-[#161e27]/80 border border-[#273444]">
-            <div className="p-2 rounded-lg bg-[#38bdf8]/10 text-[#38bdf8] shrink-0 mt-0.5">
-              <FolderDown className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-semibold text-[#f8fafc]">Direct Device Downloads</div>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5 leading-normal">
-                Saves high-resolution PNG, JPG, and multi-tile PDF reference sheets directly to your device Documents & Downloads folder.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-[#161e27]/80 border border-[#273444]">
-            <div className="p-2 rounded-lg bg-[#38bdf8]/10 text-[#38bdf8] shrink-0 mt-0.5">
-              <ImageIcon className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-semibold text-[#f8fafc]">Photo & Gallery Access</div>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5 leading-normal">
-                Lets you load custom reference photos and portraits directly onto the calibrated drafting grid.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 p-3 rounded-xl bg-[#161e27]/80 border border-[#273444]">
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0 mt-0.5">
-              <Lock className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-semibold text-emerald-400">100% Private & On-Device</div>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5 leading-normal">
-                Your images never leave your phone. All grid calibration and pixel processing is performed locally on your device.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="p-4 bg-[#111820] border-t border-[#273444] flex items-center justify-end gap-2.5">
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      subtitle={description}
+      icon={ShieldCheck}
+      size="sm"
+      footer={
+        <>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#161e27] transition-all cursor-pointer"
+            className="px-4 py-2 rounded-md text-xs font-semibold text-muted hover:text-strong hover:bg-raised transition-colors cursor-pointer"
           >
             Not Now
           </button>
@@ -170,22 +127,53 @@ export function PermissionDialog({
             type="button"
             onClick={handleRequestPermission}
             disabled={isRequesting}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#38bdf8] hover:bg-[#0284c7] text-[#0b0f14] shadow-lg shadow-[#38bdf8]/25 transition-all active:scale-95 cursor-pointer disabled:opacity-60"
+            className="flex items-center gap-2 px-4 py-2 rounded-md text-xs font-semibold bg-accent hover:bg-accent-lo text-oncolor transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isRequesting ? (
               <>
-                <div className="w-3.5 h-3.5 rounded-full border-2 border-[#0b0f14] border-t-transparent animate-spin" />
-                <span>Checking...</span>
+                <div className="w-3.5 h-3.5 rounded-full border-2 border-canvas border-t-transparent animate-spin" />
+                <span>Checking…</span>
               </>
             ) : (
               <>
-                <HardDriveDownload className="w-4 h-4 stroke-[2.2]" />
+                <HardDriveDownload className="w-4 h-4" aria-hidden="true" />
                 <span>Allow Storage Access</span>
               </>
             )}
           </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      bodyClassName="p-4 space-y-2"
+    >
+      {features.map((f) => {
+        const Icon = f.icon;
+        return (
+          <div
+            key={f.title}
+            className="flex items-start gap-3 p-3 rounded-lg bg-sunken border border-hairline"
+          >
+            <div
+              className={`p-2 rounded-md shrink-0 ${
+                f.tone === 'success'
+                  ? 'bg-success/10 text-success'
+                  : 'bg-accent/10 text-accent'
+              }`}
+            >
+              <Icon className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3
+                className={`font-semibold text-xs ${
+                  f.tone === 'success' ? 'text-success' : 'text-strong'
+                }`}
+              >
+                {f.title}
+              </h3>
+              <p className="text-xs text-muted mt-0.5 leading-relaxed">{f.body}</p>
+            </div>
+          </div>
+        );
+      })}
+    </Dialog>
   );
 }

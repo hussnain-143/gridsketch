@@ -64,11 +64,13 @@ const ALIGNMENT_OPTIONS: { id: ImageAlignment; label: string; iconLabel: string 
   { id: 'bottom-right', label: 'Bottom Right', iconLabel: '↘' },
 ];
 
+// Neutral matting only — a coloured surround biases how the artist reads
+// the reference's values.
 const MATTING_COLORS = [
-  { id: 'charcoal', label: 'Navy Deep', color: '#0a0e1a' },
-  { id: 'white', label: 'White Glass', color: '#ffffff' },
-  { id: 'slate', label: 'Glacier Slate', color: '#151d30' },
-  { id: 'lavender', label: 'Lavender', color: '#c8a0f0' },
+  { id: 'graphite', label: 'Graphite', color: '#0b0f14' },
+  { id: 'slate', label: 'Slate', color: '#3f4752' },
+  { id: 'grey', label: 'Mid Grey', color: '#9ca3af' },
+  { id: 'white', label: 'White', color: '#ffffff' },
 ];
 
 export function ImageFitBentoCard({
@@ -89,7 +91,7 @@ export function ImageFitBentoCard({
   const currCustomUnit: FitLengthUnit = paper.fitCustomUnit || 'px';
   const currLockAspect = paper.fitLockAspect ?? false;
   const currAlignment: ImageAlignment = paper.fitAlignment || 'center';
-  const currBgColor = paper.canvasBackground || '#0a0e1a';
+  const currBgColor = paper.canvasBackground || '#0b0f14';
   const currGridTarget = paper.gridTarget || (currFitMode === 'cover' ? 'paper' : 'image');
 
   const handleNudge = (dx: number, dy: number) => {
@@ -149,15 +151,15 @@ export function ImageFitBentoCard({
         <button
           type="button"
           onClick={handleResetFraming}
-          className="p-1.5 rounded-lg text-[#94a3b8] hover:text-[#7dd3fc] hover:bg-[#7dd3fc]/10 transition-colors"
+          className="p-1.5 rounded-lg text-muted hover:text-accent hover:bg-accent/10 transition-colors"
           title="Reset to center"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
       }
     >
-      {/* 4 Glacier Glass Mode Tabs (Icons Only) */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.12)]">
+      {/* 4 fit-mode tabs (icons only) */}
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-sunken backdrop-blur-md border border-hairline">
         {[
           { id: 'cover' as ImageFitMode, label: 'Cover (Fill viewport)', icon: Maximize2 },
           { id: 'contain' as ImageFitMode, label: 'Contain (Fit entire image)', icon: Minimize2 },
@@ -172,10 +174,9 @@ export function ImageFitBentoCard({
               type="button"
               onClick={() => onChange({ fitMode: item.id })}
               title={item.label}
-              className={`py-2 px-2 rounded-lg flex items-center justify-center transition-all duration-150 ${
-                active
-                  ? 'bg-[#7dd3fc] text-[#0a0e1a] shadow-[0_0_20px_rgba(125,211,252,0.3)]'
-                  : 'text-[#94a3b8] hover:text-[#f0f6fc] hover:bg-[#7dd3fc]/10'
+              className={`py-2 px-2 rounded-lg flex items-center justify-center transition-all duration-150 ${ active
+                  ? 'bg-accent text-oncolor'
+                  : 'text-muted hover:text-strong hover:bg-accent/10'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -186,21 +187,20 @@ export function ImageFitBentoCard({
 
       {/* Specific Lengths Panel (When Custom Mode is Active) */}
       {currFitMode === 'custom' && (
-        <div className="p-3.5 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.14)] space-y-3">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="flex items-center gap-1.5 font-semibold text-[#7dd3fc]" title="Custom Length Dimensions">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-md border border-hairline space-y-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="flex items-center gap-1.5 font-semibold text-accent" title="Custom Length Dimensions">
               <Ruler className="w-3.5 h-3.5" />
             </span>
-            <div className="flex items-center bg-[rgba(15,21,36,0.6)] border border-[rgba(125,211,252,0.15)] rounded-lg p-0.5">
+            <div className="flex items-center bg-surface border border-hairline rounded-lg p-0.5">
               {(['px', '%', 'mm', 'cm'] as FitLengthUnit[]).map((u) => (
                 <button
                   key={u}
                   type="button"
                   onClick={() => onChange({ fitCustomUnit: u })}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors ${
-                    currCustomUnit === u
-                      ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold shadow-xs'
-                      : 'text-[#94a3b8] hover:text-[#f0f6fc]'
+                  className={`px-1.5 py-0.5 rounded text-2xs font-mono transition-colors ${ currCustomUnit === u
+                      ? 'bg-accent text-oncolor font-bold shadow-xs'
+                      : 'text-muted hover:text-strong'
                   }`}
                 >
                   {u}
@@ -212,9 +212,9 @@ export function ImageFitBentoCard({
           {/* Width & Height Inputs with Icon Labels */}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div>
-              <div className="flex items-center gap-1 text-[10px] text-[#94a3b8] mb-1 font-medium" title={`Width (${currCustomUnit})`}>
-                <ArrowLeftRight className="w-3 h-3 text-[#7dd3fc]" />
-                <span className="font-mono text-[9px] text-[#7dd3fc]/80">{currCustomUnit}</span>
+              <div className="flex items-center gap-1 text-2xs text-muted mb-1 font-medium" title={`Width (${currCustomUnit})`}>
+                <ArrowLeftRight className="w-3 h-3 text-accent" />
+                <span className="font-mono text-2xs text-accent/80">{currCustomUnit}</span>
               </div>
               <input
                 type="number"
@@ -222,7 +222,7 @@ export function ImageFitBentoCard({
                 max="10000"
                 value={currCustomW}
                 onChange={(e) => handleWidthChange(parseInt(e.target.value) || 1)}
-                className="w-full bg-[rgba(15,21,36,0.7)] border border-[rgba(125,211,252,0.15)] rounded-lg px-2.5 py-1.5 text-[#f0f6fc] font-mono text-xs focus:outline-none focus:border-[#7dd3fc]/50 focus:shadow-[0_0_15px_rgba(125,211,252,0.15)]"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50 focus:"
               />
             </div>
 
@@ -230,15 +230,14 @@ export function ImageFitBentoCard({
               <button
                 type="button"
                 onClick={() => onChange({ fitLockAspect: !currLockAspect })}
-                className={`p-2 rounded-lg border transition-all ${
-                  currLockAspect
-                    ? 'bg-[#7dd3fc]/20 border-[#7dd3fc]/50 text-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.15)]'
-                    : 'bg-[rgba(15,21,36,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+                className={`p-2 rounded-lg border transition-all ${ currLockAspect
+                    ? 'bg-accent/20 border-accent/50 text-accent'
+                    : 'bg-surface border-hairline text-muted hover:text-strong'
                 }`}
                 title={currLockAspect ? 'Unlock Aspect Ratio' : 'Lock Aspect Ratio'}
               >
                 {currLockAspect ? (
-                  <Lock className="w-3.5 h-3.5 text-[#7dd3fc]" />
+                  <Lock className="w-3.5 h-3.5 text-accent" />
                 ) : (
                   <Unlock className="w-3.5 h-3.5" />
                 )}
@@ -246,9 +245,9 @@ export function ImageFitBentoCard({
             </div>
 
             <div>
-              <div className="flex items-center gap-1 text-[10px] text-[#94a3b8] mb-1 font-medium" title={`Height (${currCustomUnit})`}>
-                <ArrowUpDown className="w-3 h-3 text-[#7dd3fc]" />
-                <span className="font-mono text-[9px] text-[#7dd3fc]/80">{currCustomUnit}</span>
+              <div className="flex items-center gap-1 text-2xs text-muted mb-1 font-medium" title={`Height (${currCustomUnit})`}>
+                <ArrowUpDown className="w-3 h-3 text-accent" />
+                <span className="font-mono text-2xs text-accent/80">{currCustomUnit}</span>
               </div>
               <input
                 type="number"
@@ -256,7 +255,7 @@ export function ImageFitBentoCard({
                 max="10000"
                 value={currCustomH}
                 onChange={(e) => handleHeightChange(parseInt(e.target.value) || 1)}
-                className="w-full bg-[rgba(15,21,36,0.7)] border border-[rgba(125,211,252,0.15)] rounded-lg px-2.5 py-1.5 text-[#f0f6fc] font-mono text-xs focus:outline-none focus:border-[#7dd3fc]/50 focus:shadow-[0_0_15px_rgba(125,211,252,0.15)]"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50 focus:"
               />
             </div>
           </div>
@@ -273,10 +272,9 @@ export function ImageFitBentoCard({
                   key={p.label}
                   type="button"
                   onClick={() => handleApplyPresetLength(p)}
-                  className={`px-2 py-1 rounded-lg text-[10px] font-mono border transition-all ${
-                    isActive
-                      ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.25)]'
-                      : 'bg-[rgba(15,21,36,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc] hover:border-[#7dd3fc]/30'
+                  className={`px-2 py-1 rounded-lg text-2xs font-mono border transition-all ${ isActive
+                      ? 'bg-accent text-oncolor font-bold border-accent'
+                      : 'bg-surface border-hairline text-muted hover:text-strong hover:border-accent/30'
                   }`}
                 >
                   {p.label}
@@ -288,19 +286,18 @@ export function ImageFitBentoCard({
       )}
 
       {/* Grid Placement Scope: Photo vs Sheet (Icons Only) */}
-      <div className="flex items-center justify-between p-2 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.12)]">
-        <span className="flex items-center gap-1.5 text-[#7dd3fc]" title="Grid Placement Target (Photo Boundary vs Full Sheet)">
+      <div className="flex items-center justify-between p-2 rounded-xl bg-sunken backdrop-blur-md border border-hairline">
+        <span className="flex items-center gap-1.5 text-accent" title="Grid Placement Target (Photo Boundary vs Full Sheet)">
           <Layers className="w-3.5 h-3.5" />
         </span>
-        <div className="flex items-center bg-[rgba(15,21,36,0.6)] border border-[rgba(125,211,252,0.15)] rounded-lg p-0.5">
+        <div className="flex items-center bg-surface border border-hairline rounded-lg p-0.5">
           <button
             type="button"
             onClick={() => onChange({ gridTarget: 'image' })}
             title="Snap to Photo Boundaries"
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              currGridTarget === 'image'
-                ? 'bg-[#7dd3fc] text-[#0a0e1a] shadow-[0_0_12px_rgba(125,211,252,0.3)]'
-                : 'text-[#94a3b8] hover:text-[#f0f6fc]'
+            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${ currGridTarget === 'image'
+                ? 'bg-accent text-oncolor'
+                : 'text-muted hover:text-strong'
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5" />
@@ -309,10 +306,9 @@ export function ImageFitBentoCard({
             type="button"
             onClick={() => onChange({ gridTarget: 'paper' })}
             title="Span Full Paper Sheet"
-            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${
-              currGridTarget === 'paper'
-                ? 'bg-[#7dd3fc] text-[#0a0e1a] shadow-[0_0_12px_rgba(125,211,252,0.3)]'
-                : 'text-[#94a3b8] hover:text-[#f0f6fc]'
+            className={`p-1.5 rounded-md flex items-center justify-center transition-all ${ currGridTarget === 'paper'
+                ? 'bg-accent text-oncolor'
+                : 'text-muted hover:text-strong'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -323,8 +319,8 @@ export function ImageFitBentoCard({
       {/* Alignment Matrix & Matting in Glass Cards (Icon Headers) */}
       <div className="grid grid-cols-2 gap-2 pt-0.5">
         {/* Alignment */}
-        <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.12)] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2 text-[#7dd3fc]" title="9-Point Subject Alignment">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-md border border-hairline flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2 text-accent" title="9-Point Subject Alignment">
             <LayoutGrid className="w-3.5 h-3.5" />
           </div>
           <div className="grid grid-cols-3 gap-1.5 w-24 mx-auto">
@@ -335,10 +331,9 @@ export function ImageFitBentoCard({
                   key={opt.id}
                   type="button"
                   onClick={() => onChange({ fitAlignment: opt.id })}
-                  className={`h-7 rounded-lg text-xs flex items-center justify-center transition-all ${
-                    active
-                      ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold shadow-[0_0_15px_rgba(125,211,252,0.3)] scale-105'
-                      : 'bg-[rgba(15,21,36,0.6)] text-[#94a3b8] hover:text-[#f0f6fc] border border-[rgba(125,211,252,0.12)]'
+                  className={`h-7 rounded-lg text-xs flex items-center justify-center transition-all ${ active
+                      ? 'bg-accent text-oncolor font-bold scale-105'
+                      : 'bg-surface text-muted hover:text-strong border border-hairline'
                   }`}
                   title={opt.label}
                 >
@@ -350,8 +345,8 @@ export function ImageFitBentoCard({
         </div>
 
         {/* Matting Color Swatches (Icons Only) */}
-        <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.12)] flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2 text-[#7dd3fc]" title="Canvas Matting Background">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-md border border-hairline flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-2 text-accent" title="Canvas Matting Background">
             <Palette className="w-3.5 h-3.5" />
           </div>
           <div className="flex items-center justify-around h-full">
@@ -363,10 +358,9 @@ export function ImageFitBentoCard({
                   type="button"
                   onClick={() => onChange({ canvasBackground: bg.color })}
                   title={bg.label}
-                  className={`w-6 h-6 rounded-full border transition-all ${
-                    active
-                      ? 'border-[#7dd3fc] ring-2 ring-[#7dd3fc]/50 scale-110 shadow-[0_0_10px_rgba(125,211,252,0.35)]'
-                      : 'border-[rgba(125,211,252,0.2)] hover:scale-105 opacity-80 hover:opacity-100'
+                  className={`w-6 h-6 rounded-full border transition-all ${ active
+                      ? 'border-accent ring-2 ring-accent/50 scale-110'
+                      : 'border-accent/40 hover:scale-105 opacity-80 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: bg.color }}
                 />
@@ -377,16 +371,15 @@ export function ImageFitBentoCard({
       </div>
 
       {/* Dynamic Framing Dragging & Fine Nudge Controls */}
-      <div className="pt-2 border-t border-[rgba(125,211,252,0.1)] space-y-2.5">
+      <div className="pt-2 border-t border-hairline space-y-2">
         {onToggleMoveImage && (
           <button
             type="button"
             onClick={onToggleMoveImage}
             title={isMovingImage ? 'Done Dragging' : 'Drag & Reposition Subject on Canvas'}
-            className={`w-full py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 transition-all ${
-              isMovingImage
-                ? 'bg-[#7dd3fc] text-[#0a0e1a] border-[#7dd3fc] shadow-[0_0_20px_rgba(125,211,252,0.3)] animate-pulse'
-                : 'bg-[rgba(125,211,252,0.08)] hover:bg-[rgba(125,211,252,0.15)] border-[rgba(125,211,252,0.2)] text-[#7dd3fc]'
+            className={`w-full py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 transition-all ${ isMovingImage
+                ? 'bg-accent text-oncolor border-accent animate-pulse'
+                : 'bg-accent/10 hover:bg-accent/10 border-accent/40 text-accent'
             }`}
           >
             <Move className="w-4 h-4" />
@@ -396,7 +389,6 @@ export function ImageFitBentoCard({
         <RangeSlider
           label="Framing Zoom"
           icon={ZoomIn}
-          iconOnly={true}
           value={currZoom}
           min={0.2}
           max={4}
@@ -407,14 +399,14 @@ export function ImageFitBentoCard({
 
         {/* Directional Nudge Pad (Icons Only) */}
         <div className="flex items-center justify-between pt-0.5">
-          <span className="text-[#7dd3fc]" title="Fine Directional Nudge">
+          <span className="text-accent" title="Fine Directional Nudge">
             <Move className="w-3.5 h-3.5" />
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => handleNudge(-25, 0)}
-              className="p-1.5 rounded-lg bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.15)] text-[#94a3b8] hover:text-[#7dd3fc] transition-colors"
+              className="p-1.5 rounded-lg bg-surface hover:bg-accent/15 border border-hairline text-muted hover:text-accent transition-colors"
               title="Nudge Left"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -422,7 +414,7 @@ export function ImageFitBentoCard({
             <button
               type="button"
               onClick={() => handleNudge(0, -25)}
-              className="p-1.5 rounded-lg bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.15)] text-[#94a3b8] hover:text-[#7dd3fc] transition-colors"
+              className="p-1.5 rounded-lg bg-surface hover:bg-accent/15 border border-hairline text-muted hover:text-accent transition-colors"
               title="Nudge Up"
             >
               <ArrowUp className="w-3.5 h-3.5" />
@@ -430,7 +422,7 @@ export function ImageFitBentoCard({
             <button
               type="button"
               onClick={() => handleNudge(0, 25)}
-              className="p-1.5 rounded-lg bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.15)] text-[#94a3b8] hover:text-[#7dd3fc] transition-colors"
+              className="p-1.5 rounded-lg bg-surface hover:bg-accent/15 border border-hairline text-muted hover:text-accent transition-colors"
               title="Nudge Down"
             >
               <ArrowDown className="w-3.5 h-3.5" />
@@ -438,7 +430,7 @@ export function ImageFitBentoCard({
             <button
               type="button"
               onClick={() => handleNudge(25, 0)}
-              className="p-1.5 rounded-lg bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.15)] text-[#94a3b8] hover:text-[#7dd3fc] transition-colors"
+              className="p-1.5 rounded-lg bg-surface hover:bg-accent/15 border border-hairline text-muted hover:text-accent transition-colors"
               title="Nudge Right"
             >
               <ArrowRight className="w-3.5 h-3.5" />

@@ -58,20 +58,22 @@ export function PaperRulerBentoCard({
     >
       {/* Paper Standard Selector */}
       <div>
-        <div className="flex items-center mb-1.5 text-[#7dd3fc]" title="Paper Sheet Standard">
-          <FileText className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1.5 mb-1.5 text-muted">
+          <FileText className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <span className="text-2xs font-semibold uppercase tracking-wider">Sheet Standard</span>
         </div>
         <SegmentedControl
+          label="Paper sheet standard"
           options={PRESETS.map((p) => ({ value: p, label: p }))}
           value={paper.preset}
           onChange={(p) => onChange({ preset: p as PaperPreset })}
-          cols={5}
+          cols={3}
         />
       </div>
 
       {/* Orientation Selector */}
       <div>
-        <div className="flex items-center mb-1.5 text-[#7dd3fc]" title="Paper Orientation">
+        <div className="flex items-center mb-1.5 text-accent" title="Paper Orientation">
           <RotateCw className="w-3.5 h-3.5" />
         </div>
         <SegmentedControl
@@ -88,15 +90,15 @@ export function PaperRulerBentoCard({
 
       {/* Custom Dimensions (if Custom selected) */}
       {paper.preset === 'Custom' && (
-        <div className="p-3.5 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.14)] space-y-2">
-          <span className="flex items-center gap-1.5 text-[10px] font-semibold text-[#7dd3fc]">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-md border border-hairline space-y-2">
+          <span className="flex items-center gap-1.5 text-2xs font-semibold text-accent">
             <Ruler className="w-3.5 h-3.5" />
-            <span className="font-mono text-[9px]">mm</span>
+            <span className="font-mono text-2xs">mm</span>
           </span>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <div className="flex items-center gap-1 text-[9px] text-[#94a3b8] mb-1" title="Width (mm)">
-                <ArrowLeftRight className="w-3 h-3 text-[#7dd3fc]" />
+              <div className="flex items-center gap-1 text-2xs text-muted mb-1" title="Width (mm)">
+                <ArrowLeftRight className="w-3 h-3 text-accent" />
                 <span className="font-mono">mm</span>
               </div>
               <input
@@ -107,12 +109,12 @@ export function PaperRulerBentoCard({
                 onChange={(e) =>
                   onChange({ customWidthMm: Math.max(10, parseInt(e.target.value) || 10) })
                 }
-                className="w-full bg-[rgba(15,21,36,0.7)] border border-[rgba(125,211,252,0.15)] rounded-lg px-2.5 py-1 text-[#f0f6fc] font-mono text-xs focus:outline-none focus:border-[#7dd3fc]/50"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1 text-strong font-mono text-xs focus:outline-none focus:border-accent/50"
               />
             </div>
             <div>
-              <div className="flex items-center gap-1 text-[9px] text-[#94a3b8] mb-1" title="Height (mm)">
-                <ArrowUpDown className="w-3 h-3 text-[#7dd3fc]" />
+              <div className="flex items-center gap-1 text-2xs text-muted mb-1" title="Height (mm)">
+                <ArrowUpDown className="w-3 h-3 text-accent" />
                 <span className="font-mono">mm</span>
               </div>
               <input
@@ -123,7 +125,7 @@ export function PaperRulerBentoCard({
                 onChange={(e) =>
                   onChange({ customHeightMm: Math.max(10, parseInt(e.target.value) || 10) })
                 }
-                className="w-full bg-[rgba(15,21,36,0.7)] border border-[rgba(125,211,252,0.15)] rounded-lg px-2.5 py-1 text-[#f0f6fc] font-mono text-xs focus:outline-none focus:border-[#7dd3fc]/50"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1 text-strong font-mono text-xs focus:outline-none focus:border-accent/50"
               />
             </div>
           </div>
@@ -131,31 +133,31 @@ export function PaperRulerBentoCard({
       )}
 
       {/* Clean Physical Dimensions Box */}
-      <div className="p-3.5 rounded-xl bg-[rgba(10,14,26,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.14)] space-y-2">
+      <div className="p-3 rounded-xl bg-sunken backdrop-blur-md border border-hairline space-y-2">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1 text-[#7dd3fc]" title="Physical Cell Size">
+          <span className="flex items-center gap-1 text-accent" title="Physical Cell Size">
             <Ruler className="w-3.5 h-3.5" />
           </span>
-          <span className="text-[10px] font-mono text-[#c8a0f0]">
+          <span className="text-2xs font-mono text-accent">
             {scaleAnalysis.cellWidthIn.toFixed(2)}″ × {scaleAnalysis.cellHeightIn.toFixed(2)}″
           </span>
         </div>
 
-        <div className="text-xl font-bold font-mono text-[#7dd3fc] tracking-tight">
+        <div className="text-xl font-bold font-mono text-accent tracking-tight">
           {scaleAnalysis.cellWidthMm.toFixed(1)} × {scaleAnalysis.cellHeightMm.toFixed(1)}{' '}
-          <span className="text-xs text-[#94a3b8] font-normal">mm</span>
+          <span className="text-xs text-muted font-normal">mm</span>
         </div>
         {scaleAnalysis.isExactGrid && scaleAnalysis.remainderColMm !== undefined && scaleAnalysis.remainderRowMm !== undefined && (Math.abs(scaleAnalysis.remainderColMm - scaleAnalysis.cellWidthMm) > 0.1 || Math.abs(scaleAnalysis.remainderRowMm - scaleAnalysis.cellHeightMm) > 0.1) && (
-          <div className="text-[10px] font-mono text-[#c8a0f0]">
+          <div className="text-2xs font-mono text-accent">
             Last Col: {scaleAnalysis.remainderColMm.toFixed(1)} mm · Last Row: {scaleAnalysis.remainderRowMm.toFixed(1)} mm
           </div>
         )}
 
-        <div className="pt-2 border-t border-[rgba(125,211,252,0.1)] flex items-center justify-between text-[10px] text-[#94a3b8]">
-          <span className="flex items-center gap-1 text-[#7dd3fc]" title="Sheet Dimension">
+        <div className="pt-2 border-t border-hairline flex items-center justify-between text-2xs text-muted">
+          <span className="flex items-center gap-1 text-accent" title="Sheet Dimension">
             <FileSpreadsheet className="w-3.5 h-3.5" />
           </span>
-          <span className="font-mono text-[#f0f6fc]">
+          <span className="font-mono text-strong">
             {scaleAnalysis.paperWidthMm} × {scaleAnalysis.paperHeightMm} mm
           </span>
         </div>
@@ -165,17 +167,16 @@ export function PaperRulerBentoCard({
       <button
         type="button"
         onClick={() => onChange({ showRulerMargins: !paper.showRulerMargins })}
-        className={`w-full flex items-center justify-between p-2.5 rounded-xl border text-xs font-medium transition-all ${
-          paper.showRulerMargins
-            ? 'bg-[#7dd3fc]/15 border-[#7dd3fc]/50 text-[#7dd3fc] shadow-[0_0_12px_rgba(125,211,252,0.2)]'
-            : 'bg-[rgba(10,14,26,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+        className={`w-full flex items-center justify-between p-2 rounded-xl border text-xs font-medium transition-all ${ paper.showRulerMargins
+            ? 'bg-accent/15 border-accent/50 text-accent'
+            : 'bg-sunken border-hairline text-muted hover:text-strong'
         }`}
       >
         <span className="flex items-center gap-2">
-          <Ruler className="w-3.5 h-3.5 text-[#7dd3fc]" />
+          <Ruler className="w-3.5 h-3.5 text-accent" />
           <span>Physical Ruler Margins</span>
         </span>
-        <span className="text-[10px] font-mono">
+        <span className="text-2xs font-mono">
           {paper.showRulerMargins ? '1:1 MM ACTIVE' : 'OFF'}
         </span>
       </button>

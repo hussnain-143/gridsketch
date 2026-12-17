@@ -17,6 +17,8 @@ export interface SegmentedControlProps<T extends string | number> {
   size?: 'sm' | 'md';
   iconsOnly?: boolean;
   className?: string;
+  /** Accessible name for the group, e.g. "Paper orientation". */
+  label?: string;
 }
 
 export function SegmentedControl<T extends string | number>({
@@ -27,6 +29,7 @@ export function SegmentedControl<T extends string | number>({
   size = 'md',
   iconsOnly = false,
   className = '',
+  label,
 }: SegmentedControlProps<T>) {
   const colCount = cols || (options.length === 2 ? 2 : options.length === 4 ? 4 : 3);
   const colClassMap: Record<number, string> = {
@@ -39,11 +42,13 @@ export function SegmentedControl<T extends string | number>({
   };
   const gridColClass = colClassMap[colCount] || 'grid-cols-3';
 
-  const padClass = size === 'sm' ? 'py-1.5 px-2 text-[11px]' : 'py-2 px-2.5 text-xs';
+  const padClass = size === 'sm' ? 'py-1.5 px-2 text-2xs' : 'py-2 px-2.5 text-xs';
 
   return (
     <div
-      className={`grid ${gridColClass} gap-1.5 p-1 rounded-xl bg-[rgba(10,16,32,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.12)] ${className}`}
+      role="radiogroup"
+      aria-label={label}
+      className={`grid ${gridColClass} gap-1 p-1 rounded-md bg-canvas border border-hairline ${className}`}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -53,16 +58,18 @@ export function SegmentedControl<T extends string | number>({
           <button
             key={String(opt.value)}
             type="button"
+            role="radio"
+            aria-checked={active}
             onClick={() => onChange(opt.value)}
             title={opt.label}
-            className={`${padClass} rounded-lg font-medium border flex items-center justify-center gap-1.5 transition-all duration-150 ${
-              active
-                ? 'bg-[#7dd3fc] text-[#060e1e] border-[#7dd3fc] font-bold shadow-[0_0_18px_rgba(125,211,252,0.35)] scale-[1.01]'
-                : 'bg-[rgba(125,211,252,0.04)] hover:bg-[rgba(125,211,252,0.12)] border-[rgba(125,211,252,0.08)] text-[#bae6fd]/80 hover:text-[#f0f9ff]'
+            aria-label={showIconOnly ? opt.label : undefined}
+            className={`${padClass} rounded-sm font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${ active
+                ? 'bg-accent text-oncolor font-semibold'
+                : 'text-muted hover:bg-raised hover:text-strong'
             }`}
           >
-            {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
-            {!showIconOnly && <span>{opt.label}</span>}
+            {Icon && <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+            {!showIconOnly && <span className="truncate">{opt.label}</span>}
           </button>
         );
       })}

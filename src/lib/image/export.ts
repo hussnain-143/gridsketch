@@ -233,7 +233,7 @@ export function createSideBySideCanvas(
   if (!ctx) throw new Error('Could not get side-by-side canvas 2d context');
 
   // Fill studio matte background
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = '#0b0f14';
   ctx.fillRect(0, 0, totalW, totalH);
 
   const leftX = 16;
@@ -247,8 +247,9 @@ export function createSideBySideCanvas(
   ctx.textBaseline = 'middle';
   ctx.fillText('1. TONAL & COLOR REFERENCE (CLEAN)', leftX, headerHeight / 2);
 
-  // Header 2: Right Gridded Panel
-  ctx.fillStyle = '#c8a0f0';
+  // Header 2: Right Gridded Panel (secondary in the hierarchy — one accent
+  // per sheet, the second header sits back in the muted tone)
+  ctx.fillStyle = '#94a3b8';
   ctx.fillText('2. CALIBRATED GRID OVERLAY (MEASUREMENT)', rightX, headerHeight / 2);
 
   // Draw Left Clean Image

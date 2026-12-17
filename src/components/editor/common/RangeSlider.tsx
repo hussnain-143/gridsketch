@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import { LucideIcon } from 'lucide-react';
 
 export interface RangeSliderProps {
@@ -40,39 +40,50 @@ export const RangeSlider = React.memo(function RangeSlider({
   className = '',
   iconOnly = false,
 }: RangeSliderProps) {
+  const id = useId();
   const displayVal = formatValue
     ? formatValue(value)
     : `${value}${unit ? ` ${unit}` : ''}`;
 
   return (
     <div className={`space-y-1.5 ${className}`}>
-      <div className="flex items-center justify-between text-[11px] text-[#bae6fd]/70">
-        <span
-          className="flex items-center gap-1.5 font-medium text-[#7dd3fc]"
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <label
+          htmlFor={id}
+          className={`flex items-center gap-1.5 font-medium min-w-0 ${ disabled ? 'text-faint' : 'text-muted'
+          }`}
           title={label}
         >
-          {Icon && <Icon className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0 stroke-[2]" />}
-          {!iconOnly && <span className="text-[#e0f2fe]">{label}</span>}
+          {Icon && <Icon className="w-3.5 h-3.5 shrink-0 stroke-2" aria-hidden="true" />}
+          <span className={iconOnly ? 'sr-only' : 'truncate'}>{label}</span>
+        </label>
+        <span
+          className={`font-mono tabular-nums text-xs font-semibold shrink-0 ${ disabled ? 'text-faint' : 'text-strong'
+          }`}
+        >
+          {displayVal}
         </span>
-        <span className="font-mono text-[#f0f9ff] font-semibold text-xs">{displayVal}</span>
       </div>
 
       <input
+        id={id}
         type="range"
         min={min}
         max={max}
         step={step}
         value={value}
         disabled={disabled}
+        aria-label={label}
+        aria-valuetext={displayVal}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         onMouseUp={onCommit}
         onTouchEnd={onCommit}
         onKeyUp={onCommit}
-        className="w-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full cursor-pointer disabled:cursor-not-allowed"
       />
 
       {(leftLabel || centerLabel || rightLabel) && (
-        <div className="flex justify-between text-[9px] text-[#7dd3fc]/50 font-mono select-none px-0.5">
+        <div className="flex justify-between text-2xs text-faint font-mono select-none px-0.5">
           <span>{leftLabel || ''}</span>
           <span>{centerLabel || ''}</span>
           <span>{rightLabel || ''}</span>

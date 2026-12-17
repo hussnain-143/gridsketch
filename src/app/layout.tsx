@@ -55,7 +55,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} font-sans h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#0b0f14] text-[#f8fafc] font-sans">
+      <body className="min-h-full flex flex-col bg-canvas text-strong font-sans">
         <AnimatedSplashScreen />
         {children}
       </body>

@@ -9,7 +9,6 @@ import {
   PaperConfig,
 } from '@/types/editor';
 import {
-  X,
   Download,
   FileImage,
   FileText,
@@ -33,6 +32,7 @@ import {
 } from '@/lib/image/export';
 import { calculatePaperGridScale } from '@/lib/image/paper-calculator';
 import { PermissionDialog, checkStoragePermissionGranted } from './PermissionDialog';
+import { Dialog } from './common/Dialog';
 import { Capacitor } from '@capacitor/core';
 
 interface ExportModalProps {
@@ -194,41 +194,77 @@ export function ExportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md select-none animate-in fade-in duration-150">
-      <div
-        className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl overflow-hidden text-[#f8fafc] shadow-2xl animate-in zoom-in-95 duration-150 bg-[#161e27] border border-[#273444]"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-[#273444] bg-[#0b0f14]/80">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-xl flex items-center justify-center bg-[#111820] border border-[#273444] text-[#38bdf8]"
-            >
-              <Download className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-sm text-[#f0f6fc]">
-                Export & Printing Studio
-              </h2>
-              <p className="text-[11px] text-[#94a3b8]">
-                Standard sheets, blank grids, dual views & poster splits
-              </p>
-            </div>
-          </div>
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Export & Printing Studio"
+      subtitle="Standard sheets, blank grids, dual views & poster splits"
+      icon={Download}
+      size="md"
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+              <div className="text-2xs text-muted hidden sm:block">
+                {savedPath ? (
+                  <span className="text-success font-medium">✓ Saved: {savedPath}</span>
+                ) : (
+                  '✓ Direct device storage & studio calibrated resolution'
+                )}
+              </div>
+              <div className="flex items-center gap-2 ml-auto w-full sm:w-auto justify-end">
+                <button
+                  onClick={onClose}
+                  className="px-3 py-2 rounded-xl text-xs text-muted hover:text-strong hover:bg-surface font-semibold transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
 
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-[#94a3b8] hover:text-[#f0f6fc] hover:bg-[#7dd3fc]/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+                {/* Explicit Share Button */}
+                <button
+                  type="button"
+                  onClick={handleShareClick}
+                  disabled={isExporting || exportSuccess}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all bg-surface hover:bg-accent/15 border border-line hover:border-accent/40 text-accent active:scale-95 disabled:opacity-50 cursor-pointer"
+                  title="Share via Android Sheet / Apps"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share</span>
+                </button>
+
+                {/* Primary Direct Download to Device Button */}
+                <button
+                  type="button"
+                  onClick={handleDownloadClick}
+                  disabled={isExporting || exportSuccess}
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-70 bg-accent hover:bg-accent-lo text-oncolor shadow-e3 cursor-pointer"
+                >
+                  {isExporting ? (
+                    <>
+                      <div className="w-3.5 h-3.5 rounded-full border-2 border-canvas border-t-transparent animate-spin" />
+                      <span>Saving...</span>
+                    </>
+                  ) : exportSuccess ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                      <span>{exportMethod === 'share' ? '✓ Shared!' : '✓ Saved to Device!'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4 stroke-[2.5]" />
+                      <span>
+                        Download {config.exportMode === 'poster' ? 'POSTER PDF' : config.format.toUpperCase()}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
         </div>
-
+      }
+    >
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
           {/* 1. Purpose & Export Mode Segmented Tabs */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               Reference Output Mode
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -265,15 +301,14 @@ export function ExportModal({
                     key={m.id}
                     type="button"
                     onClick={() => handleExportModeChange(m.id)}
-                    className={`p-2.5 rounded-xl border flex flex-col items-start gap-1 text-left transition-all ${
-                      active
-                        ? 'bg-[#38bdf8]/15 border-[#38bdf8]/60 text-[#38bdf8] font-medium shadow-md shadow-[#38bdf8]/15'
-                        : 'bg-[#111820] hover:bg-[#38bdf8]/10 border-[#273444] text-[#94a3b8] hover:text-[#f8fafc]'
+                    className={`p-2 rounded-xl border flex flex-col items-start gap-1 text-left transition-all ${ active
+                        ? 'bg-accent/15 border-accent/60 text-accent font-medium shadow-e2'
+                        : 'bg-sunken hover:bg-accent/10 border-line text-muted hover:text-strong'
                     }`}
                   >
-                    <Icon className="w-4 h-4 text-[#38bdf8]" />
+                    <Icon className="w-4 h-4 text-accent" />
                     <span className="font-bold text-xs leading-none">{m.title}</span>
-                    <span className="text-[10px] text-[#94a3b8] leading-tight line-clamp-1">{m.sub}</span>
+                    <span className="text-2xs text-muted leading-tight">{m.sub}</span>
                   </button>
                 );
               })}
@@ -282,39 +317,39 @@ export function ExportModal({
 
           {/* Mode Context Description Banner */}
           {config.exportMode === 'blank_grid' && (
-            <div className="p-3 rounded-xl bg-[rgba(125,211,252,0.08)] border border-[rgba(125,211,252,0.2)] text-[11px] text-[#7dd3fc] flex items-start gap-2.5">
+            <div className="p-3 rounded-xl bg-accent/10 border border-accent/40 text-xs text-accent flex items-start gap-2">
               <Grid className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-semibold text-[#f0f6fc]">Matching Blank Grid Sheet</strong>
+                <strong className="block font-semibold text-strong">Matching Blank Grid Sheet</strong>
                 Skips manual pencil and ruler measuring! Prints pure high-contrast calibrated grid lines, coordinates, and aspect ratios directly onto blank artist paper or canvas.
               </div>
             </div>
           )}
 
           {config.exportMode === 'side_by_side' && (
-            <div className="p-3 rounded-xl bg-[rgba(200,160,240,0.08)] border border-[rgba(200,160,240,0.2)] text-[11px] text-[#c8a0f0] flex items-start gap-2.5">
+            <div className="p-3 rounded-xl bg-accent/10 border border-accent/40 text-xs text-accent flex items-start gap-2">
               <Columns2 className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <strong className="block font-semibold text-[#f0f6fc]">Side-by-Side Dual Reference</strong>
+                <strong className="block font-semibold text-strong">Side-by-Side Dual Reference</strong>
                 Designed for oil painters and portrait colorists: uncluttered clean reference photo on the left, calibrated coordinate grid on the right on a single unified canvas.
               </div>
             </div>
           )}
 
           {config.exportMode === 'poster' && (
-            <div className="p-3 rounded-xl bg-[rgba(56,189,248,0.08)] border border-[rgba(56,189,248,0.2)] space-y-3">
-              <div className="flex items-start gap-2.5 text-[11px] text-[#38bdf8]">
+            <div className="p-3 rounded-xl bg-accent/10 border border-accent/40 space-y-3">
+              <div className="flex items-start gap-2 text-xs text-accent">
                 <Scissors className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block font-semibold text-[#f0f6fc]">Poster Multi-Tile Split (Multi-Page PDF)</strong>
+                  <strong className="block font-semibold text-strong">Poster Multi-Tile Split (Multi-Page PDF)</strong>
                   Splits large canvas references across standard home printer pages (A4 / Letter) with alignment cut marks, 10mm overlap glue margins, and corner crosshairs.
                 </div>
               </div>
 
               {/* Poster Grid Configuration */}
-              <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[rgba(125,211,252,0.12)]">
+              <div className="grid grid-cols-2 gap-2 pt-1 border-t border-hairline">
                 <div>
-                  <label className="block text-[10px] text-[#94a3b8] mb-1">
+                  <label className="block text-2xs text-muted mb-1">
                     Tile Grid Sheets ({config.posterConfig?.columns || 2} × {config.posterConfig?.rows || 2} = {(config.posterConfig?.columns || 2) * (config.posterConfig?.rows || 2)} Pages)
                   </label>
                   <select
@@ -331,7 +366,7 @@ export function ExportModal({
                         },
                       }));
                     }}
-                    className="w-full bg-[rgba(15,21,36,0.8)] border border-[rgba(125,211,252,0.2)] rounded-lg px-2.5 py-1.5 text-xs text-[#f0f6fc] focus:outline-none"
+                    className="w-full bg-surface border border-accent/40 rounded-lg px-2.5 py-1.5 text-xs text-strong focus:outline-none"
                   >
                     <option value="2x2">2 × 2 Grid (4 Sheets)</option>
                     <option value="2x3">2 × 3 Grid (6 Sheets)</option>
@@ -342,7 +377,7 @@ export function ExportModal({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] text-[#94a3b8] mb-1">
+                  <label className="block text-2xs text-muted mb-1">
                     Glue / Tape Overlap Margin
                   </label>
                   <select
@@ -358,7 +393,7 @@ export function ExportModal({
                         },
                       }));
                     }}
-                    className="w-full bg-[rgba(15,21,36,0.8)] border border-[rgba(125,211,252,0.2)] rounded-lg px-2.5 py-1.5 text-xs text-[#f0f6fc] focus:outline-none"
+                    className="w-full bg-surface border border-accent/40 rounded-lg px-2.5 py-1.5 text-xs text-strong focus:outline-none"
                   >
                     <option value={5}>5 mm Overlap</option>
                     <option value={10}>10 mm Standard Overlap</option>
@@ -372,7 +407,7 @@ export function ExportModal({
 
           {/* 2. File Format Picker (disabled when poster mode requires PDF) */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               File Format
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -389,16 +424,15 @@ export function ExportModal({
                     type="button"
                     disabled={fmt.disabled}
                     onClick={() => setConfig((prev) => ({ ...prev, format: fmt.id }))}
-                    className={`p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all ${
-                      fmt.disabled ? 'opacity-35 cursor-not-allowed bg-[rgba(10,14,26,0.3)] border-transparent' :
+                    className={`p-3 rounded-xl border flex flex-col items-start gap-1 text-left transition-all ${ fmt.disabled ? 'opacity-35 cursor-not-allowed bg-sunken border-transparent' :
                       active
-                        ? 'bg-[rgba(125,211,252,0.18)] border-[#7dd3fc]/70 text-[#7dd3fc] font-medium shadow-[0_0_15px_rgba(125,211,252,0.2)]'
-                        : 'bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/10 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+                        ? 'bg-accent/10 border-accent/70 text-accent font-medium'
+                        : 'bg-sunken hover:bg-accent/10 border-hairline text-muted hover:text-strong'
                     }`}
                   >
-                    <Icon className="w-4 h-4 text-[#7dd3fc]" />
+                    <Icon className="w-4 h-4 text-accent" />
                     <span className="font-bold text-xs">{fmt.label}</span>
-                    <span className="text-[10px] text-[#94a3b8]">{fmt.sub}</span>
+                    <span className="text-2xs text-muted">{fmt.sub}</span>
                   </button>
                 );
               })}
@@ -407,10 +441,10 @@ export function ExportModal({
 
           {/* Quality slider if JPEG */}
           {config.format === 'jpeg' && config.exportMode !== 'poster' && (
-            <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] space-y-1">
-              <div className="flex justify-between text-[11px]">
-                <span className="text-[#94a3b8]">JPEG Quality</span>
-                <span className="font-mono text-[#7dd3fc]">
+            <div className="p-3 rounded-xl bg-sunken border border-hairline space-y-1">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted">JPEG Quality</span>
+                <span className="font-mono text-accent">
                   {Math.round(config.quality * 100)}%
                 </span>
               </div>
@@ -430,17 +464,17 @@ export function ExportModal({
 
           {/* 3. Measurement & Verification Layer Options */}
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               Physical Measurement & Spec Legends
             </label>
             <div className="space-y-2">
               {/* Physical Ruler Margins Toggle */}
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] cursor-pointer hover:bg-[#7dd3fc]/10 transition-colors">
-                <div className="flex items-center gap-2.5">
-                  <Ruler className="w-4 h-4 text-[#7dd3fc] shrink-0" />
+              <label className="flex items-center justify-between p-2 rounded-xl bg-sunken border border-hairline cursor-pointer hover:bg-accent/10 transition-colors">
+                <div className="flex items-center gap-2">
+                  <Ruler className="w-4 h-4 text-accent shrink-0" />
                   <div className="flex flex-col">
-                    <span className="font-medium text-[#f0f6fc]">Physical Ruler Margins</span>
-                    <span className="text-[10px] text-[#94a3b8]">
+                    <span className="font-medium text-strong">Physical Ruler Margins</span>
+                    <span className="text-2xs text-muted">
                       Millimeter & centimeter ruler tick marks along margins for direct wooden ruler verification
                     </span>
                   </div>
@@ -451,17 +485,17 @@ export function ExportModal({
                   onChange={(e) =>
                     setConfig((prev) => ({ ...prev, includeRulerMargins: e.target.checked }))
                   }
-                  className="rounded w-4 h-4 cursor-pointer accent-[#7dd3fc]"
+                  className="rounded w-4 h-4 cursor-pointer accent-accent"
                 />
               </label>
 
               {/* Drafter's Spec Legend Toggle */}
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] cursor-pointer hover:bg-[#7dd3fc]/10 transition-colors">
-                <div className="flex items-center gap-2.5">
-                  <Bookmark className="w-4 h-4 text-[#7dd3fc] shrink-0" />
+              <label className="flex items-center justify-between p-2 rounded-xl bg-sunken border border-hairline cursor-pointer hover:bg-accent/10 transition-colors">
+                <div className="flex items-center gap-2">
+                  <Bookmark className="w-4 h-4 text-accent shrink-0" />
                   <div className="flex flex-col">
-                    <span className="font-medium text-[#f0f6fc]">Drafter&apos;s Spec Legend</span>
-                    <span className="text-[10px] text-[#94a3b8]">
+                    <span className="font-medium text-strong">Drafter&apos;s Spec Legend</span>
+                    <span className="text-2xs text-muted">
                       Engineering title block with grid specs, paper dimensions, and record-keeping notes
                     </span>
                   </div>
@@ -472,16 +506,16 @@ export function ExportModal({
                   onChange={(e) =>
                     setConfig((prev) => ({ ...prev, includeDrafterLegend: e.target.checked }))
                   }
-                  className="rounded w-4 h-4 cursor-pointer accent-[#7dd3fc]"
+                  className="rounded w-4 h-4 cursor-pointer accent-accent"
                 />
               </label>
 
               {/* Grid & Label Controls */}
               {config.exportMode !== 'blank_grid' && (
-                <label className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] cursor-pointer hover:bg-[#7dd3fc]/10 transition-colors">
-                  <div className="flex items-center gap-2.5">
-                    <Grid className="w-4 h-4 text-[#7dd3fc] shrink-0" />
-                    <span className="font-medium text-[#f0f6fc]">Include Grid Overlay</span>
+                <label className="flex items-center justify-between p-2 rounded-xl bg-sunken border border-hairline cursor-pointer hover:bg-accent/10 transition-colors">
+                  <div className="flex items-center gap-2">
+                    <Grid className="w-4 h-4 text-accent shrink-0" />
+                    <span className="font-medium text-strong">Include Grid Overlay</span>
                   </div>
                   <input
                     type="checkbox"
@@ -489,15 +523,15 @@ export function ExportModal({
                     onChange={(e) =>
                       setConfig((prev) => ({ ...prev, includeGrid: e.target.checked }))
                     }
-                    className="rounded w-4 h-4 cursor-pointer accent-[#7dd3fc]"
+                    className="rounded w-4 h-4 cursor-pointer accent-accent"
                   />
                 </label>
               )}
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] cursor-pointer hover:bg-[#7dd3fc]/10 transition-colors">
-                <div className="flex items-center gap-2.5">
-                  <FileSpreadsheet className="w-4 h-4 text-[#7dd3fc] shrink-0" />
-                  <span className="font-medium text-[#f0f6fc]">Include Coordinates (A1, B2)</span>
+              <label className="flex items-center justify-between p-2 rounded-xl bg-sunken border border-hairline cursor-pointer hover:bg-accent/10 transition-colors">
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4 text-accent shrink-0" />
+                  <span className="font-medium text-strong">Include Coordinates (A1, B2)</span>
                 </div>
                 <input
                   type="checkbox"
@@ -506,7 +540,7 @@ export function ExportModal({
                   onChange={(e) =>
                     setConfig((prev) => ({ ...prev, includeLabels: e.target.checked }))
                   }
-                  className="rounded w-4 h-4 cursor-pointer accent-[#7dd3fc] disabled:opacity-30"
+                  className="rounded w-4 h-4 cursor-pointer accent-accent disabled:opacity-30"
                 />
               </label>
             </div>
@@ -514,47 +548,47 @@ export function ExportModal({
 
           {/* Drafter Title / Artist input if Drafter's Spec Legend enabled */}
           {config.includeDrafterLegend && (
-            <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.14)] grid grid-cols-2 gap-2">
+            <div className="p-3 rounded-xl bg-sunken border border-hairline grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[10px] text-[#94a3b8] mb-1">Project / Artwork Title</label>
+                <label className="block text-2xs text-muted mb-1">Project / Artwork Title</label>
                 <input
                   type="text"
                   value={config.drafterTitle || ''}
                   onChange={(e) => setConfig((prev) => ({ ...prev, drafterTitle: e.target.value }))}
                   placeholder="Artwork title..."
-                  className="w-full bg-[rgba(15,21,36,0.8)] border border-[rgba(125,211,252,0.2)] rounded-lg px-2.5 py-1 text-xs text-[#f0f6fc] focus:outline-none"
+                  className="w-full bg-surface border border-accent/40 rounded-lg px-2.5 py-1 text-xs text-strong focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-[#94a3b8] mb-1">Artist / Drafter Name</label>
+                <label className="block text-2xs text-muted mb-1">Artist / Drafter Name</label>
                 <input
                   type="text"
                   value={config.artistName || ''}
                   onChange={(e) => setConfig((prev) => ({ ...prev, artistName: e.target.value }))}
                   placeholder="Artist name..."
-                  className="w-full bg-[rgba(15,21,36,0.8)] border border-[rgba(125,211,252,0.2)] rounded-lg px-2.5 py-1 text-xs text-[#f0f6fc] focus:outline-none"
+                  className="w-full bg-surface border border-accent/40 rounded-lg px-2.5 py-1 text-xs text-strong focus:outline-none"
                 />
               </div>
             </div>
           )}
 
           {/* 4. Live Calibration Spec Summary */}
-          <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] border border-[rgba(125,211,252,0.12)] space-y-1 text-[11px] text-[#94a3b8]">
+          <div className="p-3 rounded-xl bg-sunken border border-hairline space-y-1 text-xs text-muted">
             <div className="flex justify-between">
               <span>Standard Paper</span>
-              <span className="font-mono text-[#f0f6fc]">
+              <span className="font-mono text-strong">
                 {paper.preset} ({scaleAnalysis.paperWidthMm} × {scaleAnalysis.paperHeightMm} mm)
               </span>
             </div>
             <div className="flex justify-between">
               <span>Cell Calibration</span>
-              <span className="font-mono text-[#7dd3fc]">
+              <span className="font-mono text-accent">
                 {scaleAnalysis.cellWidthMm.toFixed(1)} × {scaleAnalysis.cellHeightMm.toFixed(1)} mm ({scaleAnalysis.cellWidthIn.toFixed(2)}″ × {scaleAnalysis.cellHeightIn.toFixed(2)}″)
               </span>
             </div>
             <div className="flex justify-between">
               <span>Matrix</span>
-              <span className="font-mono text-[#c8a0f0]">
+              <span className="font-mono text-accent">
                 {grid.columns} × {grid.rows} ({grid.columns * grid.rows} cells)
               </span>
             </div>
@@ -562,9 +596,9 @@ export function ExportModal({
 
           {/* Inline Error Banner */}
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 flex items-start gap-2.5 animate-in fade-in">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <div className="flex-1 text-[11px] leading-relaxed">
+            <div className="p-3 rounded-xl bg-danger/10 border border-danger/40 text-danger flex items-start gap-2 animate-fade-in">
+              <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+              <div className="flex-1 text-xs leading-relaxed">
                 <span className="font-semibold block">Export Interrupted</span>
                 <span>{errorMessage}</span>
               </div>
@@ -573,64 +607,6 @@ export function ExportModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 border-t border-[#273444] flex flex-wrap items-center justify-between gap-2 bg-[#111820]">
-          <div className="text-[10px] text-[#94a3b8] hidden sm:block">
-            {savedPath ? (
-              <span className="text-emerald-400 font-medium">✓ Saved: {savedPath}</span>
-            ) : (
-              '✓ Direct device storage & studio calibrated resolution'
-            )}
-          </div>
-          <div className="flex items-center gap-2 ml-auto w-full sm:w-auto justify-end">
-            <button
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#161e27] font-semibold transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-
-            {/* Explicit Share Button */}
-            <button
-              type="button"
-              onClick={handleShareClick}
-              disabled={isExporting || exportSuccess}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all bg-[#161e27] hover:bg-[#38bdf8]/15 border border-[#273444] hover:border-[#38bdf8]/40 text-[#38bdf8] active:scale-95 disabled:opacity-50 cursor-pointer"
-              title="Share via Android Sheet / Apps"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Share</span>
-            </button>
-
-            {/* Primary Direct Download to Device Button */}
-            <button
-              type="button"
-              onClick={handleDownloadClick}
-              disabled={isExporting || exportSuccess}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-70 bg-[#38bdf8] hover:bg-[#0284c7] text-[#0b0f14] shadow-lg shadow-[#38bdf8]/25 cursor-pointer"
-            >
-              {isExporting ? (
-                <>
-                  <div className="w-3.5 h-3.5 rounded-full border-2 border-[#0b0f14] border-t-transparent animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : exportSuccess ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                  <span>{exportMethod === 'share' ? '✓ Shared!' : '✓ Saved to Device!'}</span>
-                </>
-              ) : (
-                <>
-                  <Download className="w-4 h-4 stroke-[2.5]" />
-                  <span>
-                    Download {config.exportMode === 'poster' ? 'POSTER PDF' : config.format.toUpperCase()}
-                  </span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Storage & Media Permission Dialog */}
       <PermissionDialog
         isOpen={isPermissionDialogOpen}
@@ -640,6 +616,6 @@ export function ExportModal({
           executeDownload();
         }}
       />
-    </div>
+    </Dialog>
   );
 }

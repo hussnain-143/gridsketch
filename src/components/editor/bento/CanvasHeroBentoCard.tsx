@@ -67,10 +67,9 @@ export function CanvasHeroBentoCard({
           <button
             type="button"
             onClick={onToggleShowPage}
-            className={`p-1.5 rounded-lg border text-xs transition-all ${
-              showPage
-                ? 'bg-[#7dd3fc]/20 border-[#7dd3fc]/50 text-[#7dd3fc] shadow-[0_0_12px_rgba(125,211,252,0.2)]'
-                : 'bg-[rgba(10,14,26,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+            className={`p-1.5 rounded-lg border text-xs transition-all ${ showPage
+                ? 'bg-accent/20 border-accent/50 text-accent'
+                : 'bg-sunken border-hairline text-muted hover:text-strong'
             }`}
             title={showPage ? 'Hide Paper Framing Border' : 'Show Paper Framing Border'}
           >
@@ -82,7 +81,7 @@ export function CanvasHeroBentoCard({
             <button
               type="button"
               onClick={onExpandFullscreen}
-              className="p-1.5 rounded-lg bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.15)] text-[#94a3b8] hover:text-[#7dd3fc] transition-all"
+              className="p-1.5 rounded-lg bg-sunken hover:bg-accent/15 border border-hairline text-muted hover:text-accent transition-all"
               title="Expand to Fullscreen Focus"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -92,7 +91,7 @@ export function CanvasHeroBentoCard({
       }
     >
       {/* Canvas Viewport Housing */}
-      <div className="relative w-full flex-1 min-h-[420px] lg:min-h-[520px] rounded-xl overflow-hidden border border-[rgba(125,211,252,0.15)] bg-[#070a12] shadow-inner">
+      <div className="relative w-full flex-1 min-h-[420px] lg:min-h-[520px] rounded-xl overflow-hidden border border-hairline bg-canvas shadow-inner">
         <StudioCanvas
           processedCanvas={processedCanvas}
           rawImageCanvas={rawImageCanvas}

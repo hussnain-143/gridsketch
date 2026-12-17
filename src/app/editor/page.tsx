@@ -21,6 +21,7 @@ import { MobileEditDrawer, MobileEditTab } from '@/components/editor/MobileEditD
 import { ExportModal } from '@/components/editor/ExportModal';
 import { PrintModal } from '@/components/editor/PrintModal';
 import { PermissionDialog } from '@/components/editor/PermissionDialog';
+import { Toast } from '@/components/editor/common/Toast';
 
 const DEFAULT_GRID: GridConfig = {
   rows: 8,
@@ -57,7 +58,7 @@ const DEFAULT_PAPER: PaperConfig = {
   fitCustomUnit: 'px',
   fitLockAspect: false,
   fitAlignment: 'center',
-  canvasBackground: '#0a0e1a',
+  canvasBackground: '#0b0f14',
   gridTarget: 'paper',
 };
 
@@ -99,6 +100,16 @@ export default function EditorPage() {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [showPage, setShowPage] = useState<boolean>(true);
   const [isMovingImage, setIsMovingImage] = useState<boolean>(false);
+
+  // Move mode repositions the photo on the page, so it is meaningless without
+  // one — and entering it with no image used to collapse the editing UI with
+  // nothing on screen to turn it back off.
+  const handleToggleMoveImage = useCallback(() => {
+    setIsMovingImage((prev) => {
+      if (!prev && !loadedImage) return false;
+      return !prev;
+    });
+  }, [loadedImage]);
 
   // Undo / Redo History Stack
   const [history, setHistory] = useState<EditorHistoryEntry[]>([]);
@@ -385,7 +396,7 @@ export default function EditorPage() {
       : 'Chiaroscuro';
 
   return (
-    <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-[#0b0f14] text-[#f8fafc]">
+    <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-canvas text-strong">
       {/* Studio Header */}
       <StudioHeader
         imageName={imageName}
@@ -406,22 +417,8 @@ export default function EditorPage() {
         onOpenMobileDrawer={() => setMobileMenuDrawerOpen(true)}
       />
 
-      {/* Floating Toast Notification HUD */}
-      {toast && (
-        <aside
-          role="status"
-          aria-live="polite"
-          className={`no-print fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl text-xs font-medium shadow-2xl flex items-center gap-2 border backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-none ${
-            toast.type === 'error'
-              ? 'bg-[#ef4444]/20 border-[#ef4444]/40 text-[#fca5a5] shadow-[0_0_20px_rgba(239,68,68,0.2)]'
-              : toast.type === 'success'
-              ? 'bg-[#22c55e]/20 border-[#22c55e]/40 text-[#4ade80] shadow-[0_0_20px_rgba(34,197,94,0.2)]'
-              : 'bg-[#161e27] border-[#273444] text-[#38bdf8] shadow-[0_0_20px_rgba(56,189,248,0.15)]'
-          }`}
-        >
-          <span>{toast.message}</span>
-        </aside>
-      )}
+      {/* Transient status HUD */}
+      {toast && <Toast message={toast.message} type={toast.type} />}
 
       {/* 1. Mobile Fixed-Canvas Layout with Bottom Edit Sheet Drawer (md:hidden) */}
       <div className="md:hidden flex-1 relative flex flex-col overflow-hidden no-print">
@@ -437,7 +434,7 @@ export default function EditorPage() {
             showPage={showPage}
             onToggleShowPage={() => setShowPage((prev) => !prev)}
             isMovingImage={isMovingImage}
-            onToggleMoveImage={() => setIsMovingImage((prev) => !prev)}
+            onToggleMoveImage={handleToggleMoveImage}
             onPaperChange={(updates) => {
               setPaper((prev) => ({ ...prev, ...updates }));
             }}
@@ -450,8 +447,11 @@ export default function EditorPage() {
           />
         </div>
 
-        {/* Mobile Interactive Bottom Sheet Edit Drawer */}
-        {!mobileMenuDrawerOpen && (
+        {/* Mobile Interactive Bottom Sheet Edit Drawer.
+            Kept mounted while the menu drawer is open: the menu is z-[100]
+            and already covers this (z-40), so unmounting only threw away the
+            drawer's state and left an empty bar during the transition. */}
+        {(
           <MobileEditDrawer
             grid={grid}
             onGridChange={(updates) => {
@@ -478,7 +478,7 @@ export default function EditorPage() {
             imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 800}
             imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 800}
             isMovingImage={isMovingImage}
-            onToggleMoveImage={() => setIsMovingImage((prev) => !prev)}
+            onToggleMoveImage={handleToggleMoveImage}
             isOpen={mobileEditDrawerOpen}
             onToggleOpen={() => setMobileEditDrawerOpen((prev) => !prev)}
             activeTab={mobileEditTab}
@@ -528,7 +528,7 @@ export default function EditorPage() {
             showPage={showPage}
             onToggleShowPage={() => setShowPage((prev) => !prev)}
             isMovingImage={isMovingImage}
-            onToggleMoveImage={() => setIsMovingImage((prev) => !prev)}
+            onToggleMoveImage={handleToggleMoveImage}
             onOpenPrint={() => setIsPrintOpen(true)}
             onOpenExport={() => setIsExportOpen(true)}
             onExpandFocus={() => setLayoutMode('focus')}
@@ -544,8 +544,7 @@ export default function EditorPage() {
           <div className="flex-1 flex overflow-hidden relative">
             {/* Bento Workbench Sidebar */}
             <aside
-              className={`no-print flex flex-col bg-[rgba(15,21,36,0.75)] backdrop-blur-2xl border-r border-[rgba(125,211,252,0.1)] z-40 shrink-0 transition-all duration-300 ease-in-out
-                ${layoutMode === 'split' ? 'md:w-96 lg:w-[440px]' : 'hidden'}
+              className={`no-print flex flex-col bg-surface backdrop-blur-2xl border-r border-hairline z-40 shrink-0 transition-all duration-300 ease-in-out ${layoutMode === 'split' ? 'md:w-96 lg:w-[440px]' : 'hidden'}
               `}
             >
               <BentoWorkbench
@@ -574,7 +573,7 @@ export default function EditorPage() {
                 imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 800}
                 imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 800}
                 isMovingImage={isMovingImage}
-                onToggleMoveImage={() => setIsMovingImage((prev) => !prev)}
+                onToggleMoveImage={handleToggleMoveImage}
                 onCloseMobileDrawer={() => setLayoutMode('bento')}
                 onOpenPrint={() => setIsPrintOpen(true)}
                 onOpenExport={() => setIsExportOpen(true)}
@@ -595,7 +594,7 @@ export default function EditorPage() {
                 showPage={showPage}
                 onToggleShowPage={() => setShowPage((prev) => !prev)}
                 isMovingImage={isMovingImage}
-                onToggleMoveImage={() => setIsMovingImage((prev) => !prev)}
+                onToggleMoveImage={handleToggleMoveImage}
                 onPaperChange={(updates) => {
                   setPaper((prev) => ({ ...prev, ...updates }));
                 }}

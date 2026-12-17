@@ -71,7 +71,7 @@ export function StudioHeader({
 
   return (
     <header
-      className="no-print pt-[max(env(safe-area-inset-top),12px)] sm:pt-0 min-h-[56px] px-3.5 sm:px-5 flex items-center justify-between select-none z-30 shrink-0 relative bg-[#0b0f14]/95 backdrop-blur-xl border-b border-[#273444] transition-all"
+      className="no-print pt-[env(safe-area-inset-top)] h-[calc(3.5rem+env(safe-area-inset-top))] px-4 sm:px-5 flex items-center justify-between gap-3 select-none z-30 shrink-0 relative bg-canvas/95 backdrop-blur-xl border-b border-line"
     >
       {/* Hidden Native File Input */}
       <input
@@ -84,41 +84,41 @@ export function StudioHeader({
       />
 
       {/* ── LEFT: Brand Logo (Always Anchored Left) ── */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center shrink-0 min-w-0">
         <BrandLogo size="sm" badgeText="STUDIO" />
       </div>
 
       {/* ── CENTER: Architectural Image Status Chip ── */}
-      <div className="hidden sm:flex items-center justify-center flex-1 px-4 max-w-md mx-auto">
+      <div className="hidden sm:flex items-center justify-center flex-1 min-w-0">
         {hasImage ? (
-          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-[#161e27] border border-[#273444] text-xs text-[#94a3b8] shadow-sm max-w-full">
-            <div className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse shrink-0" />
-            <ImageIcon className="w-3.5 h-3.5 text-[#38bdf8] shrink-0" />
-            <span className="font-medium text-[#f8fafc] truncate max-w-[140px] md:max-w-[200px]">
+          <div className="flex items-center gap-2 h-9 px-3 rounded-md bg-surface border border-line text-xs text-muted max-w-full">
+            <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shrink-0" />
+            <ImageIcon className="w-3.5 h-3.5 text-accent shrink-0" />
+            <span className="font-medium text-strong truncate max-w-[140px] md:max-w-[200px]">
               {imageName || 'Active Reference'}
             </span>
-            <span className="text-[#273444]">•</span>
-            <span className="font-mono text-[11px] text-[#38bdf8] shrink-0">
+            <span className="text-line">•</span>
+            <span className="font-mono text-xs text-accent shrink-0">
               {imageWidth}×{imageHeight} px
             </span>
           </div>
         ) : (
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 px-3 py-1 rounded-xl bg-[#161e27]/80 hover:bg-[#161e27] border border-[#273444] hover:border-[#38bdf8]/40 text-xs text-[#94a3b8] hover:text-[#38bdf8] transition-all cursor-pointer"
+            className="flex items-center gap-2 h-9 px-3 rounded-md bg-surface hover:bg-raised border border-line hover:border-accent/40 text-xs text-muted hover:text-accent transition-colors cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#38bdf8]" />
+            <Sparkles className="w-3.5 h-3.5 text-accent" />
             <span>Empty Drafting Canvas • Tap to Upload</span>
           </button>
         )}
       </div>
 
       {/* ── RIGHT: Desktop Controls & Mobile Action Bar ── */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {/* Quick Upload Button (Both Mobile & Desktop) */}
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="w-9 h-9 lg:w-auto lg:px-3 lg:py-1.5 rounded-xl bg-[#161e27] hover:bg-[#38bdf8]/10 border border-[#273444] hover:border-[#38bdf8]/40 text-[#38bdf8] transition-all flex items-center justify-center lg:gap-1.5 text-xs font-semibold active:scale-95 touch-manipulation cursor-pointer shrink-0"
+          className="h-11 w-11 sm:h-10 sm:w-10 lg:w-auto lg:px-3 rounded-md bg-surface hover:bg-accent/10 border border-line hover:border-accent/40 text-accent transition-colors flex items-center justify-center lg:gap-2 text-xs font-semibold active:scale-[0.97] touch-manipulation cursor-pointer shrink-0"
           title="Upload Reference Photo"
         >
           <Upload className="w-4 h-4 stroke-[2]" />
@@ -126,14 +126,13 @@ export function StudioHeader({
         </button>
 
         {/* Desktop Undo / Redo */}
-        <div className="hidden md:flex items-center bg-[#161e27] border border-[#273444] rounded-xl p-0.5">
+        <div className="hidden md:flex items-center bg-surface border border-line rounded-md p-1 gap-1">
           <button
             onClick={onUndo}
             disabled={!canUndo}
-            className={`p-1.5 rounded-lg transition-colors ${
-              canUndo
-                ? 'text-[#f8fafc] hover:bg-[#38bdf8]/15 hover:text-[#38bdf8]'
-                : 'text-slate-600 cursor-not-allowed'
+            className={`h-8 w-8 flex items-center justify-center rounded-sm transition-colors ${ canUndo
+                ? 'text-strong hover:bg-accent/15 hover:text-accent'
+                : 'text-faint cursor-not-allowed'
             }`}
             title="Undo (Ctrl+Z)"
           >
@@ -142,10 +141,9 @@ export function StudioHeader({
           <button
             onClick={onRedo}
             disabled={!canRedo}
-            className={`p-1.5 rounded-lg transition-colors ${
-              canRedo
-                ? 'text-[#f8fafc] hover:bg-[#38bdf8]/15 hover:text-[#38bdf8]'
-                : 'text-slate-600 cursor-not-allowed'
+            className={`h-8 w-8 flex items-center justify-center rounded-sm transition-colors ${ canRedo
+                ? 'text-strong hover:bg-accent/15 hover:text-accent'
+                : 'text-faint cursor-not-allowed'
             }`}
             title="Redo (Ctrl+Y)"
           >
@@ -156,7 +154,7 @@ export function StudioHeader({
         {/* Desktop Reset All */}
         <button
           onClick={onResetAll}
-          className="hidden md:flex p-2 rounded-xl bg-[#161e27] hover:bg-[#38bdf8]/10 border border-[#273444] text-[#94a3b8] hover:text-[#f8fafc] transition-colors"
+          className="hidden md:flex h-10 w-10 items-center justify-center rounded-md bg-surface hover:bg-accent/10 border border-line text-muted hover:text-strong transition-colors"
           title="Reset All Settings"
         >
           <RotateCcw className="w-4 h-4" />
@@ -164,13 +162,12 @@ export function StudioHeader({
 
         {/* Desktop Layout Switcher */}
         {onSelectLayout && (
-          <div className="hidden md:flex items-center bg-[#161e27] border border-[#273444] rounded-xl p-0.5">
+          <div className="hidden md:flex items-center bg-surface border border-line rounded-md p-1 gap-1">
             <button
               onClick={() => onSelectLayout('bento')}
-              className={`p-1.5 rounded-lg transition-all ${
-                layoutMode === 'bento'
-                  ? 'bg-[#38bdf8] text-[#0b0f14]'
-                  : 'text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#38bdf8]/10'
+              className={`h-8 w-8 flex items-center justify-center rounded-sm transition-colors ${ layoutMode === 'bento'
+                  ? 'bg-accent text-oncolor'
+                  : 'text-muted hover:text-strong hover:bg-accent/10'
               }`}
               title="Bento Grid Layout"
             >
@@ -178,10 +175,9 @@ export function StudioHeader({
             </button>
             <button
               onClick={() => onSelectLayout('split')}
-              className={`p-1.5 rounded-lg transition-all ${
-                layoutMode === 'split'
-                  ? 'bg-[#38bdf8] text-[#0b0f14]'
-                  : 'text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#38bdf8]/10'
+              className={`h-8 w-8 flex items-center justify-center rounded-sm transition-colors ${ layoutMode === 'split'
+                  ? 'bg-accent text-oncolor'
+                  : 'text-muted hover:text-strong hover:bg-accent/10'
               }`}
               title="Studio Split Layout"
             >
@@ -189,10 +185,9 @@ export function StudioHeader({
             </button>
             <button
               onClick={() => onSelectLayout('focus')}
-              className={`p-1.5 rounded-lg transition-all ${
-                layoutMode === 'focus'
-                  ? 'bg-[#38bdf8] text-[#0b0f14]'
-                  : 'text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#38bdf8]/10'
+              className={`h-8 w-8 flex items-center justify-center rounded-sm transition-colors ${ layoutMode === 'focus'
+                  ? 'bg-accent text-oncolor'
+                  : 'text-muted hover:text-strong hover:bg-accent/10'
               }`}
               title="Focus Mode"
             >
@@ -205,10 +200,9 @@ export function StudioHeader({
         {hasImage && (
           <button
             onClick={onToggleCompare}
-            className={`w-9 h-9 rounded-xl border transition-all active:scale-95 flex items-center justify-center shrink-0 ${
-              showCompare
-                ? 'bg-[#38bdf8]/20 text-[#38bdf8] border-[#38bdf8]/50 shadow-[0_0_12px_rgba(56,189,248,0.25)]'
-                : 'bg-[#161e27] hover:bg-[#38bdf8]/10 text-[#38bdf8] border-[#273444] hover:border-[#38bdf8]/40'
+            className={`h-11 w-11 sm:h-10 sm:w-10 rounded-md border transition-colors active:scale-[0.97] flex items-center justify-center shrink-0 ${ showCompare
+                ? 'bg-accent/20 text-accent border-accent/50'
+                : 'bg-surface hover:bg-accent/10 text-accent border-line hover:border-accent/40'
             }`}
             title="Compare Before / After"
           >
@@ -220,7 +214,7 @@ export function StudioHeader({
         {hasImage && (
           <button
             onClick={onOpenPrint}
-            className="hidden md:flex p-2 rounded-xl bg-[#161e27] hover:bg-[#38bdf8]/10 border border-[#273444] hover:border-[#38bdf8]/40 text-[#38bdf8] transition-all"
+            className="hidden md:flex h-10 w-10 items-center justify-center rounded-md bg-surface hover:bg-accent/10 border border-line hover:border-accent/40 text-accent transition-colors"
             title="Print Reference Sheet"
           >
             <Printer className="w-4 h-4" />
@@ -231,7 +225,7 @@ export function StudioHeader({
         {hasImage && (
           <button
             onClick={onOpenExport}
-            className="hidden md:flex p-2 rounded-xl transition-all active:scale-95 items-center justify-center bg-[#38bdf8] text-[#0b0f14] hover:bg-[#0284c7] font-semibold shadow-md shadow-[#38bdf8]/20"
+            className="hidden md:flex h-10 w-10 items-center justify-center rounded-md transition-colors active:scale-[0.97] bg-accent text-oncolor hover:bg-accent-lo font-semibold"
             title="Export Artwork"
           >
             <Download className="w-4 h-4 stroke-[2.4]" />
@@ -241,7 +235,7 @@ export function StudioHeader({
         {/* ── MOBILE MENU BUTTON ON THE RIGHT (Exact same size as Upload button, decreased menu icon) ── */}
         <button
           onClick={onOpenMobileDrawer}
-          className="md:hidden w-9 h-9 rounded-xl border border-[#273444] bg-[#161e27] text-[#38bdf8] hover:border-[#38bdf8]/50 hover:bg-[#38bdf8]/15 active:scale-95 transition-all shrink-0 flex items-center justify-center touch-manipulation cursor-pointer shadow-sm"
+          className="md:hidden h-11 w-11 rounded-md border border-line bg-surface text-accent hover:border-accent/50 hover:bg-accent/15 active:scale-[0.97] transition-colors shrink-0 flex items-center justify-center touch-manipulation cursor-pointer"
           title="Open Studio Menu"
           aria-label="Open Studio Menu"
         >

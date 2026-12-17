@@ -196,7 +196,7 @@ export function calculatePageFraming(
   const fitMode = paper.fitMode || 'cover';
   const zoom = Math.max(0.1, Math.min(5.0, paper.imageZoom ?? 1.0));
   const alignment = paper.fitAlignment || 'center';
-  const backgroundColor = paper.canvasBackground || '#0a0e1a';
+  const backgroundColor = paper.canvasBackground || '#0b0f14';
 
   let imgDisplayW: number;
   let imgDisplayH: number;

@@ -32,6 +32,7 @@ const MODES = [
   {
     id: 'original' as FilterMode,
     title: 'Color',
+    short: 'Color',
     badge: 'Full RGB',
     desc: 'Unfiltered chromatic reference',
     icon: ImageIcon,
@@ -39,6 +40,7 @@ const MODES = [
   {
     id: 'grayscale' as FilterMode,
     title: 'Grayscale',
+    short: 'Gray',
     badge: 'Luminance',
     desc: 'Calibrated continuous tonal values',
     icon: SunMoon,
@@ -46,6 +48,7 @@ const MODES = [
   {
     id: 'charcoal' as FilterMode,
     title: 'Master Charcoal',
+    short: 'Charcoal',
     badge: 'Deep Tonal',
     desc: 'Velvety shadows, brilliant lights & rich textures',
     icon: Sparkles,
@@ -53,6 +56,7 @@ const MODES = [
   {
     id: 'graphite' as FilterMode,
     title: 'Fine Graphite',
+    short: 'Graphite',
     badge: 'Pencil Sketch',
     desc: 'Silvery pencil midtones, fine shading & delicate detail',
     icon: Feather,
@@ -60,6 +64,7 @@ const MODES = [
   {
     id: 'ink' as FilterMode,
     title: 'Pen & Ink',
+    short: 'Ink',
     badge: 'GPU Ink',
     desc: 'Contour line drawing & high-contrast ink sketch (WebGL)',
     icon: PenTool,
@@ -67,6 +72,7 @@ const MODES = [
   {
     id: 'high_contrast' as FilterMode,
     title: 'Chiaroscuro',
+    short: 'Chiaro',
     badge: 'Contrast',
     desc: 'Punchy shadows for dramatic volumetric planes',
     icon: Contrast,
@@ -116,7 +122,7 @@ export function ModesBentoCard({
     >
       <div className="space-y-3 py-1">
         {/* Grid of Tonal Modes */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Tonal mode">
           {MODES.map((item) => {
             const active = currentMode === item.id;
             const Icon = item.icon;
@@ -125,16 +131,18 @@ export function ModesBentoCard({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectMode(item.id)}
+                role="radio"
+                aria-checked={active}
+                aria-label={item.title}
                 title={`${item.title} (${item.badge}): ${item.desc}`}
-                className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all duration-150 ${
-                  active
-                    ? 'bg-[#7dd3fc] text-[#0a0e1a] border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.35)] scale-[1.03]'
-                    : 'bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border-[rgba(125,211,252,0.12)] text-[#7dd3fc]/70 hover:text-[#f0f6fc]'
+                className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all duration-150 ${ active
+                    ? 'bg-accent text-oncolor border-accent scale-[1.03]'
+                    : 'bg-sunken hover:bg-accent/15 border-hairline text-accent/70 hover:text-strong'
                 }`}
               >
-                <Icon className="w-4 h-4 stroke-[2.2]" />
-                <span className="text-[10px] font-semibold leading-tight truncate w-full text-center">
-                  {item.title}
+                <Icon className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
+                <span className="text-2xs font-semibold leading-tight w-full text-center">
+                  {item.short}
                 </span>
               </button>
             );
@@ -142,28 +150,28 @@ export function ModesBentoCard({
         </div>
 
         {/* Selected Mode Descriptor Pill */}
-        <div className="px-3 py-1.5 rounded-lg bg-[rgba(15,21,36,0.6)] border border-[rgba(125,211,252,0.1)] flex items-center justify-between text-[11px]">
-          <span className="text-[#bae6fd] font-medium truncate">
+        <div className="px-3 py-1.5 rounded-lg bg-surface border border-hairline flex items-center justify-between text-xs">
+          <span className="text-muted font-medium truncate">
             {activeModeInfo.desc}
           </span>
-          <span className="text-[10px] font-mono text-[#7dd3fc] uppercase font-bold shrink-0 ml-2">
+          <span className="text-2xs font-mono text-accent uppercase font-bold shrink-0 ml-2">
             {activeModeInfo.badge}
           </span>
         </div>
 
         {/* Dynamic Mode Value Range Sliders */}
         {onAdjustmentsChange && (
-          <div className="pt-2 border-t border-[rgba(125,211,252,0.12)] space-y-2.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 font-semibold text-[#f0f9ff]">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#7dd3fc]" />
+          <div className="pt-2 border-t border-hairline space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 font-semibold text-strong">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-accent" />
                 <span>Fine-Tune Values & Textures</span>
               </span>
               {isModified && (
                 <button
                   type="button"
                   onClick={handleResetValues}
-                  className="flex items-center gap-1 text-[10px] text-[#7dd3fc] hover:text-[#38bdf8] font-mono transition-colors"
+                  className="flex items-center gap-1 text-2xs text-accent hover:text-accent font-mono transition-colors"
                   title="Reset mode values to defaults"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />

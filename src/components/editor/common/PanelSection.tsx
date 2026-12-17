@@ -21,22 +21,22 @@ export const PanelSection = React.memo(function PanelSection({
   className = '',
 }: PanelSectionProps) {
   return (
-    <div
-      className={`p-3.5 rounded-xl bg-[rgba(15,21,36,0.6)] backdrop-blur-xl border border-[rgba(125,211,252,0.12)] space-y-3 shadow-[0_8px_32px_rgba(0,0,0,0.37)] ${className}`}
+    <section
+      className={`p-3 rounded-lg bg-sunken border border-hairline space-y-3 ${className}`}
     >
-      <div className="flex items-center justify-between">
-        <span className="font-semibold text-[#f0f9ff] uppercase text-[10px] tracking-wider flex items-center gap-1.5">
-          {Icon && <Icon className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />}
-          <span>{title}</span>
-        </span>
-        {action && <div>{action}</div>}
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="font-semibold text-muted uppercase text-2xs tracking-wider flex items-center gap-1.5 min-w-0">
+          {Icon && <Icon className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />}
+          <span className="truncate">{title}</span>
+        </h4>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
 
       {description && (
-        <p className="text-[10px] text-slate-400 leading-relaxed">{description}</p>
+        <p className="text-2xs text-faint leading-relaxed">{description}</p>
       )}
 
       {children}
-    </div>
+    </section>
   );
 });

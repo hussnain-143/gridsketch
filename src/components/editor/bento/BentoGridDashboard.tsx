@@ -76,19 +76,17 @@ export function BentoGridDashboard({
   onTriggerUpload,
 }: BentoGridDashboardProps) {
   return (
-    <div className="relative flex-1 w-full h-full overflow-y-auto bg-[#0a0e1a] p-3 sm:p-5 md:p-6 no-scrollbar">
-      {/* North Star "Frozen Light" Luminous Ambient Under-Glass Orbs */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        {/* Top-Right Ice-Blue Aura */}
-        <div className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-radial from-[rgba(125,211,252,0.18)] via-[rgba(56,189,248,0.06)] to-transparent blur-3xl" />
-        {/* Mid-Left Cyan Light Glow */}
-        <div className="absolute top-1/3 -left-40 w-[650px] h-[650px] rounded-full bg-radial from-[rgba(14,165,233,0.15)] via-[rgba(30,58,138,0.08)] to-transparent blur-3xl" />
-        {/* Bottom-Right Lavender Ethereal Refraction Orb */}
-        <div className="absolute -bottom-32 right-1/4 w-[550px] h-[550px] rounded-full bg-radial from-[rgba(200,160,240,0.12)] via-[rgba(147,51,234,0.04)] to-transparent blur-3xl" />
-      </div>
+    <div className="relative flex-1 w-full h-full overflow-y-auto bg-canvas p-3 sm:p-5 md:p-6 no-scrollbar">
+      {/* Single restrained ambient wash. The canvas is the subject of this
+          screen, so the backdrop stays neutral — no coloured orbs competing
+          with the reference image's tonal values. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-accent/[0.04] to-transparent"
+      />
 
       <div className="relative z-10 max-w-[1840px] mx-auto">
-        {/* Bento Grid Structural Layout with Glacier Glass Cards */}
+        {/* Bento grid: asymmetric multi-column card layout */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 auto-rows-auto">
           {/* 1. Hero Canvas Viewport (Spans 2 columns on desktop) */}
           <CanvasHeroBentoCard

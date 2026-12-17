@@ -409,11 +409,11 @@ export function drawPhysicalRulerMargins(
   const { theme = 'light', rulerThickness = 28 } = options;
   const isDark = theme === 'dark';
 
-  const bgColor = isDark ? 'rgba(15, 23, 42, 0.95)' : '#ffffff';
-  const borderColor = isDark ? 'rgba(125, 211, 252, 0.35)' : '#cbd5e1';
-  const majorTickColor = isDark ? '#7dd3fc' : '#1e293b';
+  const bgColor = isDark ? 'rgba(17, 24, 32, 0.95)' : '#ffffff';
+  const borderColor = isDark ? 'rgba(39, 52, 68, 1)' : '#cbd5e1';
+  const majorTickColor = isDark ? '#38bdf8' : '#1e293b';
   const minorTickColor = isDark ? 'rgba(148, 163, 184, 0.6)' : '#64748b';
-  const textColor = isDark ? '#f0f6fc' : '#0f172a';
+  const textColor = isDark ? '#f8fafc' : '#0f172a';
   const subtextColor = isDark ? '#94a3b8' : '#475569';
 
   ctx.save();
@@ -531,12 +531,12 @@ export function drawDraftersSpecLegend(
   if (width <= 0 || height <= 0) return;
 
   const isDark = theme === 'dark';
-  const bgColor = isDark ? '#0b1120' : '#ffffff';
-  const borderColor = isDark ? 'rgba(125, 211, 252, 0.4)' : '#334155';
-  const headerBg = isDark ? 'rgba(30, 41, 59, 0.8)' : '#f1f5f9';
+  const bgColor = isDark ? '#111820' : '#ffffff';
+  const borderColor = isDark ? 'rgba(39, 52, 68, 1)' : '#334155';
+  const headerBg = isDark ? 'rgba(22, 30, 39, 0.9)' : '#f1f5f9';
   const textPrimary = isDark ? '#f8fafc' : '#0f172a';
   const textSecondary = isDark ? '#94a3b8' : '#475569';
-  const accentColor = isDark ? '#7dd3fc' : '#0284c7';
+  const accentColor = isDark ? '#38bdf8' : '#0284c7';
 
   ctx.save();
 

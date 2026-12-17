@@ -1,11 +1,11 @@
 {
-  "name": "GridSketch — Digital Drawing Assistant",
+  "name": "GridSketch — Precision Drawing & Drafting Studio",
   "short_name": "GridSketch",
   "description": "Transform any photo into a calibrated drawing reference. Customizable grids, diagonal crosses, continuous tonal values, and physical paper ruler scaling.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0e1a",
-  "theme_color": "#0a0e1a",
+  "background_color": "#0b0f14",
+  "theme_color": "#0b0f14",
   "orientation": "any",
   "icons": [
     {
@@ -18,7 +18,13 @@
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "categories": ["graphics", "productivity", "utilities"]

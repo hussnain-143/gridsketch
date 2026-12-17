@@ -568,7 +568,12 @@ export function StudioCanvas({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`relative flex-1 h-full w-full overflow-hidden checkerboard-bg select-none touch-none ${canvasCursor}`}
+      className={`relative flex-1 h-full w-full overflow-hidden select-none touch-none ${
+        // The checkerboard signifies transparency. With no image loaded there
+        // is nothing transparent to signify, so it is just noise filling the
+        // screen — show a calm ground until there is actually artwork.
+        processedCanvas ? 'checkerboard-bg' : 'bg-canvas'
+      } ${canvasCursor}`}
     >
       {/* Hidden File Input for Direct Upload */}
       <input
@@ -583,56 +588,61 @@ export function StudioCanvas({
       {!processedCanvas && (
         <div className="absolute inset-0 flex items-center justify-center p-4 z-10 pointer-events-auto">
           <div
-            className={`max-w-md w-full p-6 sm:p-8 rounded-3xl bg-[#161e27] border transition-all shadow-2xl flex flex-col items-center text-center animate-in fade-in zoom-in-95 duration-200 ${
-              isDragOver ? 'border-[#38bdf8] scale-[1.02] shadow-[#38bdf8]/20' : 'border-[#273444]'
+            className={`max-w-md w-full p-6 sm:p-8 rounded-2xl bg-surface border-2 border-dashed transition-colors shadow-e3 flex flex-col items-center text-center animate-dialog-in ${
+              // Dashed border states the drop target outright rather than
+              // relying on the body copy to mention it.
+              isDragOver ? 'border-accent bg-accent/5' : 'border-line'
             }`}
           >
             {/* Viewfinder Blueprint Icon Box */}
-            <div className="relative w-20 h-20 rounded-2xl bg-[#111820] border border-[#273444] flex items-center justify-center mb-5 text-[#38bdf8] shadow-inner">
-              <div className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-[#38bdf8]" />
-              <div className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-[#38bdf8]" />
-              <div className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-[#38bdf8]" />
-              <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-[#38bdf8]" />
-              <Upload className="w-8 h-8 stroke-[1.8]" />
+            <div className="relative w-16 h-16 rounded-xl bg-sunken border border-line flex items-center justify-center mb-4 text-accent">
+              <div className="absolute top-1.5 left-1.5 w-3 h-3 border-t-2 border-l-2 border-accent" />
+              <div className="absolute top-1.5 right-1.5 w-3 h-3 border-t-2 border-r-2 border-accent" />
+              <div className="absolute bottom-1.5 left-1.5 w-3 h-3 border-b-2 border-l-2 border-accent" />
+              <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b-2 border-r-2 border-accent" />
+              <Upload className="w-7 h-7 stroke-[1.8]" aria-hidden="true" />
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-[#f8fafc] mb-2 tracking-tight">
-              Ready for Drafting
+            <h2 className="text-lg sm:text-xl font-semibold text-strong mb-2 tracking-tight">
+              {isDragOver ? 'Drop to load' : 'Ready for Drafting'}
             </h2>
-            <p className="text-xs sm:text-sm text-[#94a3b8] mb-6 max-w-sm leading-relaxed">
-              Upload or drop a reference photo to calibrate grid lines, scale to physical paper, and apply artistic sketch filters.
+            <p className="text-xs sm:text-sm text-muted mb-5 max-w-xs sm:max-w-sm leading-relaxed">
+              Add a reference photo to calibrate grid lines, scale it to physical paper, and apply sketch filters.
             </p>
 
             <button
               onClick={() => onTriggerUpload ? onTriggerUpload() : fileInputRef.current?.click()}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#38bdf8] hover:bg-[#0284c7] text-[#0b0f14] font-bold text-sm transition-all active:scale-95 shadow-lg shadow-[#38bdf8]/25 flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
+              className="w-full sm:w-auto px-6 py-3 rounded-md bg-accent hover:bg-accent-lo text-oncolor font-semibold text-sm transition-colors active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer touch-manipulation"
             >
               <Upload className="w-4 h-4 stroke-[2.5]" />
               <span>Upload Reference Photo</span>
             </button>
 
-            <span className="mt-4 text-[10px] font-mono tracking-wider text-[#94a3b8]/70 uppercase">
-              Supports PNG, JPG, WebP • Auto-calibrated
+            <span className="mt-3.5 text-2xs font-mono tracking-wider text-faint uppercase">
+              PNG · JPG · WebP
             </span>
           </div>
         </div>
       )}
       {/* Loading Overlay */}
       {isProcessing && (
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#161e27]/90 backdrop-blur-xl border border-[#273444] text-xs text-[#38bdf8] font-medium shadow-xl">
-          <div className="w-2.5 h-2.5 rounded-full border-2 border-[#38bdf8] border-t-transparent animate-spin" />
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-line text-xs text-accent font-medium shadow-e3">
+          <div className="w-2.5 h-2.5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
           <span>Calibrating pixels...</span>
         </div>
       )}
 
       {/* Floating Move Image Active Banner */}
-      {pageDims.showPageFrame && activeMovingImage && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#161e27]/95 backdrop-blur-2xl border border-[#38bdf8]/40 text-[11px] text-[#f8fafc] font-medium shadow-2xl animate-in fade-in max-w-[92vw]">
-          <Move className="w-3.5 h-3.5 text-[#38bdf8] animate-pulse shrink-0" />
+      {/* Unconditional on move mode: this Done button used to be gated behind
+          showPageFrame, so with no page frame (e.g. no image loaded) move mode
+          could be entered with no way to leave it. */}
+      {activeMovingImage && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface/95 backdrop-blur-2xl border border-accent/40 text-xs text-strong font-medium shadow-e4 animate-fade-in max-w-[92vw]">
+          <Move className="w-3.5 h-3.5 text-accent animate-pulse shrink-0" />
           <span className="truncate">Drag photo to frame inside {paper?.preset}</span>
           <button
             onClick={handleToggleMove}
-            className="ml-1 px-2.5 py-0.5 rounded-full bg-[#38bdf8] hover:bg-[#0284c7] text-[#0b0f14] font-bold text-[10px] transition-colors shrink-0"
+            className="ml-1 px-2.5 py-0.5 rounded-full bg-accent hover:bg-accent-lo text-oncolor font-bold text-2xs transition-colors shrink-0"
           >
             Done
           </button>
@@ -666,18 +676,17 @@ export function StudioCanvas({
             {/* White Paper Page Frame (decorative) */}
             {showPageFrame && (
               <div
-                className={`absolute inset-0 pointer-events-none z-10 transition-all ${
-                  activeMovingImage
-                    ? 'border-2 border-[#7dd3fc] ring-4 ring-[#7dd3fc]/20 shadow-2xl'
+                className={`absolute inset-0 pointer-events-none z-10 transition-all ${ activeMovingImage
+                    ? 'border-2 border-accent ring-4 ring-accent/20 shadow-e4'
                     : ''
                 }`}
               >
-                <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-[#7dd3fc]/60" />
-                <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-[#7dd3fc]/60" />
-                <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-[#7dd3fc]/60" />
-                <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-[#7dd3fc]/60" />
+                <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-accent/60" />
+                <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-accent/60" />
+                <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-accent/60" />
+                <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-accent/60" />
                 {pageLabel && (
-                  <div className="absolute bottom-1 right-2 flex items-center gap-1 text-[8px] font-mono font-bold text-white/40 uppercase tracking-widest select-none">
+                  <div className="absolute bottom-1 right-2 flex items-center gap-1 text-2xs font-mono font-bold text-white/40 uppercase tracking-widest select-none">
                     <FileText style={{ width: 8, height: 8 }} />
                     {pageLabel}
                   </div>
@@ -714,10 +723,10 @@ export function StudioCanvas({
             {/* Split Handle when in compare mode */}
             {showCompare && !holdOriginal && (
               <>
-                <div className="absolute top-3 left-3 pointer-events-none z-10 px-2 py-1 rounded bg-[rgba(15,21,36,0.75)] backdrop-blur-md text-[10px] font-semibold text-[#bae6fd] border border-[rgba(125,211,252,0.2)] shadow">
+                <div className="absolute top-3 left-3 pointer-events-none z-10 px-2 py-1 rounded bg-surface backdrop-blur-md text-2xs font-semibold text-muted border border-accent/40 shadow">
                   Original Photo
                 </div>
-                <div className="absolute top-3 right-3 pointer-events-none z-10 px-2 py-1 rounded bg-[#7dd3fc]/20 backdrop-blur-md text-[10px] font-semibold text-[#7dd3fc] border border-[#7dd3fc]/40 shadow">
+                <div className="absolute top-3 right-3 pointer-events-none z-10 px-2 py-1 rounded bg-accent/20 backdrop-blur-md text-2xs font-semibold text-accent border border-accent/40 shadow">
                   Processed + Grid
                 </div>
                 <div
@@ -725,10 +734,10 @@ export function StudioCanvas({
                   style={{ left: `${splitPos * 100}%` }}
                   className="absolute top-0 bottom-0 -ml-3 w-6 flex items-center justify-center cursor-ew-resize group z-10"
                 >
-                  <div className="w-6 h-6 rounded-full bg-[#7dd3fc] text-[#0a0e1a] flex items-center justify-center shadow-[0_0_15px_rgba(125,211,252,0.6)] group-hover:scale-110 transition-transform">
+                  <div className="w-6 h-6 rounded-full bg-accent text-oncolor flex items-center justify-center group-hover:scale-110 transition-transform">
                     <div className="flex gap-0.5">
-                      <div className="w-0.5 h-2.5 bg-[#0a0e1a] rounded-full" />
-                      <div className="w-0.5 h-2.5 bg-[#0a0e1a] rounded-full" />
+                      <div className="w-0.5 h-2.5 bg-canvas rounded-full" />
+                      <div className="w-0.5 h-2.5 bg-canvas rounded-full" />
                     </div>
                   </div>
                 </div>
@@ -742,12 +751,12 @@ export function StudioCanvas({
       {/* Floating Canvas HUD Controls — Compact capsule in Graphite Blueprint */}
       {processedCanvas && (
         <div
-          className="absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 rounded-xl bg-[#161e27]/92 backdrop-blur-xl border border-[#273444] shadow-2xl text-[#94a3b8] max-w-[calc(100vw-1.5rem)] select-none"
+          className="absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 rounded-xl bg-surface/92 backdrop-blur-xl border border-line shadow-e4 text-muted max-w-[calc(100vw-1.5rem)] select-none"
         >
         {/* Fit to Screen */}
         <button
           onClick={handleFitToScreen}
-          className="px-2 py-1 rounded-lg text-xs font-semibold text-[#f8fafc] hover:bg-[#38bdf8]/15 hover:text-[#38bdf8] transition-colors shrink-0 active:scale-95"
+          className="px-2 py-1 rounded-lg text-xs font-semibold text-strong hover:bg-accent/15 hover:text-accent transition-colors shrink-0 active:scale-95"
           title="Fit to screen (F)"
         >
           Fit
@@ -756,20 +765,20 @@ export function StudioCanvas({
         {/* 100% 1:1 Scale */}
         <button
           onClick={handle100Percent}
-          className="px-2 py-1 rounded-lg text-xs font-mono font-medium text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#38bdf8]/15 transition-colors shrink-0 active:scale-95"
+          className="px-2 py-1 rounded-lg text-xs font-mono font-medium text-muted hover:text-strong hover:bg-accent/15 transition-colors shrink-0 active:scale-95"
           title="Zoom to 100% (1:1 actual pixels)"
         >
           100%
         </button>
 
-        <div className="w-px h-3.5 bg-[#273444] mx-0.5 shrink-0" />
+        <div className="w-px h-3.5 bg-line mx-0.5 shrink-0" />
 
         {/* Zoom Out (−) */}
         <button
           onClick={() => {
             setScale((prev) => Math.max(0.08, prev * 0.85));
           }}
-          className="p-1.5 rounded-lg hover:bg-[#38bdf8]/15 hover:text-[#f8fafc] text-[#94a3b8] transition-colors shrink-0 active:scale-95"
+          className="p-1.5 rounded-lg hover:bg-accent/15 hover:text-strong text-muted transition-colors shrink-0 active:scale-95"
           title="Zoom Out"
         >
           <Minus className="w-3.5 h-3.5" />
@@ -784,7 +793,7 @@ export function StudioCanvas({
               handle100Percent();
             }
           }}
-          className="w-11 text-center text-xs font-mono font-medium text-[#38bdf8] hover:underline shrink-0 transition-colors"
+          className="w-11 text-center text-xs font-mono font-medium text-accent hover:underline shrink-0 transition-colors"
           title="Click to toggle 100% / Fit"
         >
           {Math.round(scale * 100)}%
@@ -795,13 +804,13 @@ export function StudioCanvas({
           onClick={() => {
             setScale((prev) => Math.min(10, prev * 1.15));
           }}
-          className="p-1.5 rounded-lg hover:bg-[#38bdf8]/15 hover:text-[#f8fafc] text-[#94a3b8] transition-colors shrink-0 active:scale-95"
+          className="p-1.5 rounded-lg hover:bg-accent/15 hover:text-strong text-muted transition-colors shrink-0 active:scale-95"
           title="Zoom In"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>
 
-        <div className="w-px h-3.5 bg-[#273444] mx-0.5 shrink-0" />
+        <div className="w-px h-3.5 bg-line mx-0.5 shrink-0" />
 
         {/* Eye: Hold to Compare Original */}
         <button
@@ -810,10 +819,9 @@ export function StudioCanvas({
           onMouseLeave={() => setHoldOriginal(false)}
           onTouchStart={() => setHoldOriginal(true)}
           onTouchEnd={() => setHoldOriginal(false)}
-          className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${
-            holdOriginal
-              ? 'bg-[#38bdf8] text-[#0b0f14] font-bold shadow-md shadow-[#38bdf8]/30'
-              : 'hover:bg-[#38bdf8]/15 text-[#94a3b8] hover:text-[#f8fafc]'
+          className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${ holdOriginal
+              ? 'bg-accent text-oncolor font-bold shadow-e2'
+              : 'hover:bg-accent/15 text-muted hover:text-strong'
           }`}
           title="Press & hold to view original photo"
         >
@@ -824,10 +832,9 @@ export function StudioCanvas({
         {onPaperChange && (
           <button
             onClick={() => onPaperChange({ showRulerMargins: !paper?.showRulerMargins })}
-            className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${
-              paper?.showRulerMargins
-                ? 'bg-[#38bdf8] text-[#0b0f14] font-bold shadow-md shadow-[#38bdf8]/30'
-                : 'hover:bg-[#38bdf8]/15 text-[#94a3b8] hover:text-[#f8fafc]'
+            className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${ paper?.showRulerMargins
+                ? 'bg-accent text-oncolor font-bold shadow-e2'
+                : 'hover:bg-accent/15 text-muted hover:text-strong'
             }`}
             title={paper?.showRulerMargins ? 'Hide physical ruler margins' : 'Show physical ruler margins (1:1 mm)'}
           >
@@ -839,10 +846,9 @@ export function StudioCanvas({
         {pageDims.showPageFrame && (
           <button
             onClick={handleToggleMove}
-            className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${
-              activeMovingImage
-                ? 'bg-[#38bdf8] text-[#0b0f14] font-bold shadow-md shadow-[#38bdf8]/30'
-                : 'hover:bg-[#38bdf8]/15 text-[#94a3b8] hover:text-[#f8fafc]'
+            className={`p-1.5 rounded-lg transition-all shrink-0 active:scale-95 ${ activeMovingImage
+                ? 'bg-accent text-oncolor font-bold shadow-e2'
+                : 'hover:bg-accent/15 text-muted hover:text-strong'
             }`}
             title={activeMovingImage ? 'Done moving photo' : 'Move / frame photo inside page'}
           >

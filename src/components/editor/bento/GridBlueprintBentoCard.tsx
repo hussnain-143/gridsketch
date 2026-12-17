@@ -26,7 +26,6 @@ import {
   FileSpreadsheet,
   Compass,
   Crosshair,
-  Slash,
   Maximize2,
 } from 'lucide-react';
 import { RangeSlider } from '@/components/editor/common/RangeSlider';
@@ -60,12 +59,15 @@ const PRESET_SIZES: Record<GridSizeUnit, number[]> = {
   px: [50, 75, 100, 150, 200, 300],
 };
 
+// Grid-line colours chosen for legibility as an overlay on a photographic
+// reference, not for brand match: white and black cover most tonal ranges,
+// grey sits between them, red and cyan stay visible on busy mid-tones.
 const SWATCH_COLORS = [
-  { hex: '#7dd3fc', name: 'Ice Blue' },
   { hex: '#ffffff', name: 'White' },
-  { hex: '#c8a0f0', name: 'Lavender' },
-  { hex: '#0a0e1a', name: 'Navy Black' },
-  { hex: '#f59e0b', name: 'Amber' },
+  { hex: '#000000', name: 'Black' },
+  { hex: '#808080', name: 'Mid Grey' },
+  { hex: '#ff3b30', name: 'Red' },
+  { hex: '#00e5ff', name: 'Cyan' },
 ];
 
 export function GridBlueprintBentoCard({
@@ -244,14 +246,14 @@ export function GridBlueprintBentoCard({
 
       {/* OPTION 1: GRID NUMBER (COUNT / DIVISIONS MODE) */}
       {activeTab === 'number' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {/* Quick Density Presets */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="flex items-center gap-1.5 text-[#7dd3fc]" title="Preset Grid Divisions">
+              <span className="flex items-center gap-1.5 text-accent" title="Preset Grid Divisions">
                 <Grid3X3 className="w-3.5 h-3.5" />
               </span>
-              <span className="text-[11px] text-[#7dd3fc] font-mono font-bold">
+              <span className="text-xs text-accent font-mono font-bold">
                 {grid.columns} × {grid.rows}
               </span>
             </div>
@@ -263,10 +265,9 @@ export function GridBlueprintBentoCard({
                     key={preset.label}
                     type="button"
                     onClick={() => handlePresetSelect(preset)}
-                    className={`py-1.5 rounded-lg text-xs font-mono transition-all border ${
-                      isSelected
-                        ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.3)]'
-                        : 'bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/10 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+                    className={`py-1.5 rounded-lg text-xs font-mono transition-all border ${ isSelected
+                        ? 'bg-accent text-oncolor font-bold border-accent'
+                        : 'bg-surface hover:bg-accent/10 border-hairline text-muted hover:text-strong'
                     }`}
                   >
                     {preset.label}
@@ -277,29 +278,27 @@ export function GridBlueprintBentoCard({
           </div>
 
           {/* Sliders: Columns & Rows with Pure Icon Headers */}
-          <div className="space-y-3 p-3.5 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.15)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.25)]">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 text-[#7dd3fc]" title="Columns & Rows Division">
+          <div className="space-y-3 p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline shadow-e2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-accent" title="Columns & Rows Division">
                 <Columns3 className="w-3.5 h-3.5" />
               </span>
               <button
                 type="button"
                 onClick={() => onChange({ lockAspectRatio: !grid.lockAspectRatio })}
-                className={`p-1 rounded-md border transition-all ${
-                  grid.lockAspectRatio
-                    ? 'bg-[#7dd3fc]/20 text-[#7dd3fc] border-[#7dd3fc]/50 shadow-[0_0_12px_rgba(125,211,252,0.25)]'
-                    : 'bg-[rgba(15,21,36,0.6)] text-[#94a3b8] border-[rgba(125,211,252,0.12)] hover:text-[#f0f6fc]'
+                className={`p-1 rounded-md border transition-all ${ grid.lockAspectRatio
+                    ? 'bg-accent/20 text-accent border-accent/50'
+                    : 'bg-surface text-muted border-hairline hover:text-strong'
                 }`}
                 title={grid.lockAspectRatio ? 'Unlock 1:1 Square Cells' : 'Lock 1:1 Square Cells'}
               >
-                {grid.lockAspectRatio ? <Link2 className="w-3.5 h-3.5 text-[#7dd3fc]" /> : <Unlink2 className="w-3.5 h-3.5" />}
+                {grid.lockAspectRatio ? <Link2 className="w-3.5 h-3.5 text-accent" /> : <Unlink2 className="w-3.5 h-3.5" />}
               </button>
             </div>
 
             <RangeSlider
               label="Columns"
               icon={Columns3}
-              iconOnly={true}
               value={grid.columns}
               min={1}
               max={40}
@@ -310,7 +309,6 @@ export function GridBlueprintBentoCard({
             <RangeSlider
               label="Rows"
               icon={Rows3}
-              iconOnly={true}
               value={grid.rows}
               min={1}
               max={40}
@@ -323,14 +321,14 @@ export function GridBlueprintBentoCard({
 
       {/* OPTION 2: GRID SIZE WITH UNITS (PHYSICAL DIMENSION MODE) */}
       {activeTab === 'size' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {/* Measurement Unit Selector */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="flex items-center gap-1 text-[#7dd3fc]" title="Measurement Unit">
+              <span className="flex items-center gap-1 text-accent" title="Measurement Unit">
                 <Ruler className="w-3.5 h-3.5" />
               </span>
-              <span className="text-[10px] text-[#7dd3fc] font-mono">
+              <span className="text-2xs text-accent font-mono">
                 {safePaper.preset} Standard
               </span>
             </div>
@@ -351,9 +349,9 @@ export function GridBlueprintBentoCard({
 
           {/* Quick Size Presets for Current Unit */}
           <div>
-            <div className="flex items-center gap-1 mb-1.5 text-[#7dd3fc]" title={`Quick Size Presets (${sizeUnit})`}>
+            <div className="flex items-center gap-1 mb-1.5 text-accent" title={`Quick Size Presets (${sizeUnit})`}>
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="text-[9px] font-mono text-[#7dd3fc]/80">{sizeUnit}</span>
+              <span className="text-2xs font-mono text-accent/80">{sizeUnit}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {PRESET_SIZES[sizeUnit].map((sz) => {
@@ -363,10 +361,9 @@ export function GridBlueprintBentoCard({
                     key={sz}
                     type="button"
                     onClick={() => applyCellSize(sz, sizeUnit)}
-                    className={`py-1 px-2.5 rounded-lg text-xs font-mono font-medium transition-all border ${
-                      active
-                        ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.3)] scale-[1.03]'
-                        : 'bg-[rgba(15,21,36,0.6)] hover:bg-[#7dd3fc]/10 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+                    className={`py-1 px-2.5 rounded-lg text-xs font-mono font-medium transition-all border ${ active
+                        ? 'bg-accent text-oncolor font-bold border-accent scale-[1.03]'
+                        : 'bg-surface hover:bg-accent/10 border-hairline text-muted hover:text-strong'
                     }`}
                   >
                     {sz} {sizeUnit}
@@ -377,23 +374,22 @@ export function GridBlueprintBentoCard({
           </div>
 
           {/* Custom Cell Dimension Input */}
-          <div className="space-y-3 p-3.5 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.15)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.25)]">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="flex items-center gap-1.5 text-[#7dd3fc]" title={`Cell Dimension (${sizeUnit})`}>
+          <div className="space-y-3 p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline shadow-e2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5 text-accent" title={`Cell Dimension (${sizeUnit})`}>
                 <Sliders className="w-3.5 h-3.5" />
-                <span className="text-[10px] font-mono text-[#7dd3fc]/80">{sizeUnit}</span>
+                <span className="text-2xs font-mono text-accent/80">{sizeUnit}</span>
               </span>
               <button
                 type="button"
                 onClick={() => onChange({ lockAspectRatio: !grid.lockAspectRatio })}
-                className={`p-1 rounded-md border transition-all ${
-                  grid.lockAspectRatio
-                    ? 'bg-[#7dd3fc]/20 text-[#7dd3fc] border-[#7dd3fc]/50 shadow-[0_0_12px_rgba(125,211,252,0.2)]'
-                    : 'bg-[rgba(15,21,36,0.6)] text-[#94a3b8] border-[rgba(125,211,252,0.12)] hover:text-[#f0f6fc]'
+                className={`p-1 rounded-md border transition-all ${ grid.lockAspectRatio
+                    ? 'bg-accent/20 text-accent border-accent/50'
+                    : 'bg-surface text-muted border-hairline hover:text-strong'
                 }`}
                 title={grid.lockAspectRatio ? 'Unlock Square 1:1 Ratio' : 'Lock Square 1:1 Ratio'}
               >
-                {grid.lockAspectRatio ? <Link2 className="w-3.5 h-3.5 text-[#7dd3fc]" /> : <Unlink2 className="w-3.5 h-3.5" />}
+                {grid.lockAspectRatio ? <Link2 className="w-3.5 h-3.5 text-accent" /> : <Unlink2 className="w-3.5 h-3.5" />}
               </button>
             </div>
 
@@ -408,53 +404,53 @@ export function GridBlueprintBentoCard({
                   const val = parseFloat(e.target.value) || 1;
                   applyCellSize(val, sizeUnit);
                 }}
-                className="w-full glass-input rounded-xl px-3 py-2 text-[#f0f6fc] font-mono text-sm font-bold focus:outline-none transition-colors pr-12"
+                className="w-full glass-input rounded-xl px-3 py-2 text-strong font-mono text-sm font-bold focus:outline-none transition-colors pr-12"
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-[#7dd3fc] uppercase pointer-events-none">
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-accent uppercase pointer-events-none">
                 {sizeUnit}
               </span>
             </div>
 
             {/* Computed Grid Breakdown Glass Card */}
-            <div className="p-3 rounded-xl bg-[rgba(15,21,36,0.6)] backdrop-blur-md border border-[rgba(125,211,252,0.1)] space-y-1.5 text-[11px]">
-              <div className="flex items-center justify-between text-[#94a3b8]">
-                <span className="flex items-center gap-1.5 text-[#7dd3fc]" title="Resulting Grid Matrix">
+            <div className="p-3 rounded-xl bg-surface backdrop-blur-md border border-hairline space-y-1.5 text-xs">
+              <div className="flex items-center justify-between text-muted">
+                <span className="flex items-center gap-1.5 text-accent" title="Resulting Grid Matrix">
                   <Grid3X3 className="w-3.5 h-3.5" />
-                  <span className="font-semibold text-[#f0f6fc]">Grid Matrix</span>
+                  <span className="font-semibold text-strong">Grid Matrix</span>
                 </span>
-                <strong className="text-[#7dd3fc] font-mono text-xs font-bold">
+                <strong className="text-accent font-mono text-xs font-bold">
                   {grid.columns} × {grid.rows} ({grid.columns * grid.rows} cells)
                 </strong>
               </div>
 
-              <div className="flex items-center justify-between text-[#94a3b8] text-[10px]">
-                <span className="flex items-center gap-1.5 text-[#7dd3fc]" title="Physical Size on Paper">
+              <div className="flex items-center justify-between text-muted text-2xs">
+                <span className="flex items-center gap-1.5 text-accent" title="Physical Size on Paper">
                   <FileSpreadsheet className="w-3.5 h-3.5" />
                   <span>Exact Cell Pitch</span>
                 </span>
-                <span className="font-mono text-[#f0f6fc] font-semibold bg-[#7dd3fc]/15 px-2 py-0.5 rounded-md border border-[#7dd3fc]/30">
+                <span className="font-mono text-strong font-semibold bg-accent/15 px-2 py-0.5 rounded-md border border-accent/30">
                   {targetCellSize} × {targetCellSize} {sizeUnit} · Exact Match
                 </span>
               </div>
 
               {scaleAnalysis.remainderColMm !== undefined && scaleAnalysis.remainderRowMm !== undefined && (
-                <div className="flex items-center justify-between text-[10px] text-[#94a3b8]">
-                  <span className="flex items-center gap-1.5 text-[#c8a0f0]" title="Remaining Space in Edge Cells">
+                <div className="flex items-center justify-between text-2xs text-muted">
+                  <span className="flex items-center gap-1.5 text-accent" title="Remaining Space in Edge Cells">
                     <Maximize2 className="w-3.5 h-3.5" />
                     <span>Edge Remainder</span>
                   </span>
-                  <span className="font-mono text-[#c8a0f0] font-medium">
+                  <span className="font-mono text-accent font-medium">
                     Col: {scaleAnalysis.remainderColMm.toFixed(1)} mm · Row: {scaleAnalysis.remainderRowMm.toFixed(1)} mm
                   </span>
                 </div>
               )}
 
-              <div className="text-[10px] text-[#7dd3fc] pt-1.5 border-t border-[rgba(125,211,252,0.1)] flex items-center justify-between">
+              <div className="text-2xs text-accent pt-1.5 border-t border-hairline flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[#7dd3fc] shrink-0" />
+                  <Sparkles className="w-3 h-3 text-accent shrink-0" />
                   <span>Rule lines every {targetCellSize} {sizeUnit}</span>
                 </span>
-                <span className="font-mono text-[9px] text-[#94a3b8]">{safePaper.preset} ({safePaper.orientation})</span>
+                <span className="font-mono text-2xs text-muted">{safePaper.preset} ({safePaper.orientation})</span>
               </div>
             </div>
           </div>
@@ -462,13 +458,13 @@ export function GridBlueprintBentoCard({
       )}
 
       {/* Guides, Diagonals & Crosshairs */}
-      <div className="space-y-2.5 p-3.5 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.15)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.25)]">
+      <div className="space-y-2 p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline shadow-e2">
         <div className="flex items-center justify-between text-xs">
-          <span className="flex items-center gap-1.5 text-[#7dd3fc] font-semibold text-[11px] uppercase tracking-wider">
-            <Compass className="w-3.5 h-3.5 text-[#7dd3fc]" />
+          <span className="flex items-center gap-1.5 text-accent font-semibold text-xs uppercase tracking-wider">
+            <Compass className="w-3.5 h-3.5 text-accent" />
             <span>Guides & Diagonals</span>
           </span>
-          <span className="text-[10px] text-[#94a3b8] font-mono">
+          <span className="text-2xs text-muted font-mono">
             {grid.showDiagonals ? 'Cell Diagonals' : grid.showFullDiagonals ? 'Full Diagonals' : 'Clean'}
           </span>
         </div>
@@ -478,27 +474,23 @@ export function GridBlueprintBentoCard({
           <button
             type="button"
             onClick={() => onChange({ showDiagonals: !grid.showDiagonals })}
-            className={`flex items-center justify-between p-2.5 rounded-xl border transition-all text-left ${
-              grid.showDiagonals
-                ? 'bg-[#7dd3fc]/20 border-[#7dd3fc]/50 text-[#f0f6fc] shadow-[0_0_12px_rgba(125,211,252,0.2)]'
-                : 'bg-[rgba(15,21,36,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+            aria-pressed={grid.showDiagonals}
+            className={`flex items-center justify-between p-2 rounded-xl border transition-all text-left ${ grid.showDiagonals
+                ? 'bg-accent/20 border-accent/50 text-strong'
+                : 'bg-surface border-hairline text-muted hover:text-strong'
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Grid3X3 className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-semibold leading-tight">Cell Diagonals</div>
-                <div className="text-[9px] text-[#94a3b8] leading-tight">X in every square</div>
-              </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold leading-tight">Cell Diagonals</div>
+              <div className="text-2xs text-muted leading-tight mt-0.5">X in every square</div>
             </div>
             <div
-              className={`w-3.5 h-3.5 rounded-full border transition-colors shrink-0 ml-1 flex items-center justify-center ${
-                grid.showDiagonals
-                  ? 'bg-[#7dd3fc] border-[#7dd3fc]'
-                  : 'border-[rgba(125,211,252,0.3)] bg-transparent'
+              className={`w-3.5 h-3.5 rounded-full border transition-colors shrink-0 ml-1 flex items-center justify-center ${ grid.showDiagonals
+                  ? 'bg-accent border-accent'
+                  : 'border-accent/40 bg-transparent'
               }`}
             >
-              {grid.showDiagonals && <div className="w-1.5 h-1.5 rounded-full bg-[#0a0e1a]" />}
+              {grid.showDiagonals && <div className="w-1.5 h-1.5 rounded-full bg-canvas" />}
             </div>
           </button>
 
@@ -506,27 +498,23 @@ export function GridBlueprintBentoCard({
           <button
             type="button"
             onClick={() => onChange({ showFullDiagonals: !grid.showFullDiagonals })}
-            className={`flex items-center justify-between p-2.5 rounded-xl border transition-all text-left ${
-              grid.showFullDiagonals
-                ? 'bg-[#7dd3fc]/20 border-[#7dd3fc]/50 text-[#f0f6fc] shadow-[0_0_12px_rgba(125,211,252,0.2)]'
-                : 'bg-[rgba(15,21,36,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+            aria-pressed={grid.showFullDiagonals}
+            className={`flex items-center justify-between p-2 rounded-xl border transition-all text-left ${ grid.showFullDiagonals
+                ? 'bg-accent/20 border-accent/50 text-strong'
+                : 'bg-surface border-hairline text-muted hover:text-strong'
             }`}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <Slash className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />
-              <div className="truncate">
-                <div className="text-xs font-semibold leading-tight">Full Diagonals</div>
-                <div className="text-[9px] text-[#94a3b8] leading-tight">Corner-to-corner X</div>
-              </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold leading-tight">Full Diagonals</div>
+              <div className="text-2xs text-muted leading-tight mt-0.5">Corner-to-corner</div>
             </div>
             <div
-              className={`w-3.5 h-3.5 rounded-full border transition-colors shrink-0 ml-1 flex items-center justify-center ${
-                grid.showFullDiagonals
-                  ? 'bg-[#7dd3fc] border-[#7dd3fc]'
-                  : 'border-[rgba(125,211,252,0.3)] bg-transparent'
+              className={`w-3.5 h-3.5 rounded-full border transition-colors shrink-0 ml-1 flex items-center justify-center ${ grid.showFullDiagonals
+                  ? 'bg-accent border-accent'
+                  : 'border-accent/40 bg-transparent'
               }`}
             >
-              {grid.showFullDiagonals && <div className="w-1.5 h-1.5 rounded-full bg-[#0a0e1a]" />}
+              {grid.showFullDiagonals && <div className="w-1.5 h-1.5 rounded-full bg-canvas" />}
             </div>
           </button>
         </div>
@@ -537,26 +525,25 @@ export function GridBlueprintBentoCard({
           <button
             type="button"
             onClick={() => onChange({ showCenterLines: !grid.showCenterLines })}
-            className={`flex items-center justify-between p-2 rounded-xl border transition-all text-left ${
-              grid.showCenterLines
-                ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
-                : 'bg-[rgba(15,21,36,0.6)] border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+            aria-pressed={grid.showCenterLines}
+            className={`flex items-center justify-between gap-1 p-2 rounded-xl border transition-all text-left ${ grid.showCenterLines
+                ? 'bg-accent/20 border-accent/50 text-strong'
+                : 'bg-surface border-hairline text-muted hover:text-strong'
             }`}
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <Crosshair className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-              <span className="text-xs font-semibold truncate">Center Cross</span>
+              <Crosshair className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold truncate">Center</span>
             </div>
             <div
-              className={`w-3 h-3 rounded-full border transition-colors shrink-0 ${
-                grid.showCenterLines ? 'bg-rose-400 border-rose-400' : 'border-[rgba(125,211,252,0.3)]'
+              className={`w-3 h-3 rounded-full border transition-colors shrink-0 ${ grid.showCenterLines ? 'bg-accent border-accent' : 'border-accent/40'
               }`}
             />
           </button>
 
           {/* Subdivisions / Light Lines */}
-          <div className="p-1 rounded-xl bg-[rgba(15,21,36,0.6)] border border-[rgba(125,211,252,0.12)] flex items-center justify-between gap-1">
-            <span className="text-[10px] text-[#94a3b8] pl-1 font-mono truncate">Subdivide:</span>
+          <div className="p-1 rounded-xl bg-surface border border-hairline flex items-center justify-between gap-1">
+            <span className="text-2xs text-muted pl-1 font-mono shrink-0">Sub</span>
             <div className="flex items-center gap-0.5 shrink-0">
               {([1, 2, 4] as (1 | 2 | 4)[]).map((sub) => {
                 const active = (grid.subdivisions || 1) === sub;
@@ -565,10 +552,9 @@ export function GridBlueprintBentoCard({
                     key={sub}
                     type="button"
                     onClick={() => onChange({ subdivisions: sub })}
-                    className={`py-0.5 px-1.5 rounded-md text-[10px] font-mono transition-all ${
-                      active
-                        ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold shadow-[0_0_8px_rgba(125,211,252,0.3)]'
-                        : 'text-[#94a3b8] hover:text-[#f0f6fc]'
+                    className={`py-0.5 px-1.5 rounded-md text-2xs font-mono transition-all ${ active
+                        ? 'bg-accent text-oncolor font-bold'
+                        : 'text-muted hover:text-strong'
                     }`}
                   >
                     {sub === 1 ? 'Off' : `${sub}×`}
@@ -581,11 +567,10 @@ export function GridBlueprintBentoCard({
       </div>
 
       {/* Line Thickness & Opacity (Shared) with Pure Icon Sliders */}
-      <div className="space-y-3 p-3.5 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.15)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_4px_20px_rgba(0,0,0,0.25)]">
+      <div className="space-y-3 p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline shadow-e2">
         <RangeSlider
           label="Thickness"
           icon={Sliders}
-          iconOnly={true}
           value={grid.thickness}
           min={1}
           max={8}
@@ -597,7 +582,6 @@ export function GridBlueprintBentoCard({
         <RangeSlider
           label="Opacity"
           icon={Sun}
-          iconOnly={true}
           value={Math.round(grid.opacity * 100)}
           min={10}
           max={100}
@@ -610,8 +594,8 @@ export function GridBlueprintBentoCard({
       {/* Labels & Colors (Shared) */}
       <div className="grid grid-cols-2 gap-2">
         {/* Label Mode */}
-        <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.12)]">
-          <div className="flex items-center mb-1.5 text-[#7dd3fc]" title="Grid Cell Labels">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline">
+          <div className="flex items-center mb-1.5 text-accent" title="Grid Cell Labels">
             <Type className="w-3.5 h-3.5" />
           </div>
           <SegmentedControl
@@ -628,9 +612,9 @@ export function GridBlueprintBentoCard({
         </div>
 
         {/* Line Color Swatches */}
-        <div className="p-3 rounded-xl bg-[rgba(10,14,26,0.65)] backdrop-blur-xl border border-[rgba(125,211,252,0.14)] border-t-[rgba(255,255,255,0.12)]">
+        <div className="p-3 rounded-xl bg-sunken backdrop-blur-xl border border-hairline">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="flex items-center gap-1 text-[#7dd3fc]" title="Grid Line Color">
+            <span className="flex items-center gap-1 text-accent" title="Grid Line Color">
               <Palette className="w-3.5 h-3.5" />
             </span>
             <input
@@ -649,10 +633,9 @@ export function GridBlueprintBentoCard({
                   key={c.hex}
                   type="button"
                   onClick={() => onChange({ color: c.hex, labelColor: c.hex })}
-                  className={`w-5 h-5 rounded-md border transition-transform ${
-                    active
-                      ? 'scale-110 border-[#7dd3fc] ring-2 ring-[#7dd3fc]/40 shadow-[0_0_8px_rgba(125,211,252,0.4)]'
-                      : 'border-[rgba(125,211,252,0.2)]'
+                  className={`w-5 h-5 rounded-md border transition-transform ${ active
+                      ? 'scale-110 border-accent ring-2 ring-accent/40'
+                      : 'border-accent/40'
                   }`}
                   style={{ backgroundColor: c.hex }}
                   title={c.name}

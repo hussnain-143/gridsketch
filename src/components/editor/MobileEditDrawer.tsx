@@ -65,35 +65,40 @@ export function MobileEditDrawer({
   activeTab,
   onSelectTab,
 }: MobileEditDrawerProps) {
+  // While repositioning the photo the expanded sheet collapses so the canvas
+  // is visible — but the tab bar itself stays put. Hiding the whole drawer
+  // removed the only way back out of move mode.
+  const showPanel = isOpen && !isMovingImage;
+
   const tabs: { id: MobileEditTab; label: string; icon: React.ElementType }[] = [
     { id: 'grid', label: 'Grid', icon: Grid3X3 },
     { id: 'frame', label: 'Frame', icon: Scaling },
     { id: 'paper', label: 'Paper', icon: Ruler },
     { id: 'mode', label: 'Mode', icon: SunMoon },
-    { id: 'transform', label: 'Transform', icon: CropIcon },
+    { id: 'transform', label: 'Crop', icon: CropIcon },
   ];
 
   return (
     <div
-      className={`md:hidden no-print fixed inset-x-0 bottom-0 z-40 flex flex-col pointer-events-none transition-all duration-300 ease-in-out ${
-        isMovingImage ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
-      }`}
+      className="md:hidden no-print fixed inset-x-0 bottom-0 z-40 flex flex-col pointer-events-none transition-all duration-300 ease-in-out"
     >
       {/* Contextual Bottom Sheet Container (pointer-events-auto) */}
       <div
-        className={`w-full pointer-events-auto transition-all duration-300 ease-in-out flex flex-col shadow-2xl bg-[#161e27] ${
-          isOpen
-            ? 'h-[58dvh] max-h-[520px] rounded-t-3xl border-t border-[#273444]'
-            : 'h-auto rounded-none border-t border-[#273444]'
+        className={`w-full pointer-events-auto transition-all duration-300 ease-in-out flex flex-col shadow-e4 bg-surface ${ showPanel
+            ? 'h-[58dvh] max-h-[520px] rounded-t-3xl border-t border-line'
+            : 'h-auto rounded-none border-t border-line'
         }`}
       >
-        {/* Expanded Drawer Top Header with Drag Handle & Close */}
-        {isOpen && (
-          <div className="pt-2.5 px-3 pb-2 border-b border-[#273444] bg-[#111820]/90 shrink-0 flex flex-col gap-1.5">
+        {/* Expanded Drawer Top Header with Drag Handle & Close.
+            Gated on showPanel, not isOpen: in move mode the panel collapses
+            and this header would otherwise render a second, redundant tab row
+            above the tab bar. */}
+        {showPanel && (
+          <div className="pt-2 px-3 pb-2 border-b border-line bg-sunken/90 shrink-0 flex flex-col gap-1.5">
             {/* Centered Drag Indicator Handle */}
             <div
               onClick={onToggleOpen}
-              className="w-12 h-1 rounded-full bg-[#334155] mx-auto cursor-pointer hover:bg-[#38bdf8] transition-colors"
+              className="w-12 h-1 rounded-full bg-line-strong mx-auto cursor-pointer hover:bg-accent transition-colors"
             />
 
             {/* Quick Tab Selector Ribbon */}
@@ -106,10 +111,9 @@ export function MobileEditDrawer({
                     <button
                       key={tab.id}
                       onClick={() => onSelectTab(tab.id)}
-                      className={`flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold shrink-0 transition-all ${
-                        isActive
-                          ? 'bg-[#38bdf8] text-[#0b0f14] font-bold shadow-md shadow-[#38bdf8]/20'
-                          : 'bg-[#161e27] text-[#94a3b8] hover:text-[#f8fafc] border border-[#273444]'
+                      className={`flex items-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold shrink-0 transition-all ${ isActive
+                          ? 'bg-accent text-oncolor font-bold shadow-e2'
+                          : 'bg-surface text-muted hover:text-strong border border-line'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -123,7 +127,7 @@ export function MobileEditDrawer({
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={onToggleOpen}
-                  className="p-1.5 rounded-xl bg-[#161e27] border border-[#273444] text-[#38bdf8] hover:bg-[#38bdf8]/10 active:scale-95 transition-all"
+                  className="p-1.5 rounded-xl bg-surface border border-line text-accent hover:bg-accent/10 active:scale-95 transition-all"
                   title="Minimize Drawer"
                 >
                   <ChevronDown className="w-4 h-4" />
@@ -134,8 +138,8 @@ export function MobileEditDrawer({
         )}
 
         {/* Scrollable Contextual Tool Panel Content (when sheet is open) */}
-        {isOpen ? (
-          <div className="flex-1 overflow-y-auto p-3.5 pb-[max(calc(env(safe-area-inset-bottom)+36px),56px)] no-scrollbar bg-[#161e27]">
+        {showPanel ? (
+          <div className="flex-1 overflow-y-auto p-3 pb-[max(calc(env(safe-area-inset-bottom)+36px),56px)] no-scrollbar bg-surface">
             {activeTab === 'grid' && (
               <GridBlueprintBentoCard
                 grid={grid}
@@ -188,8 +192,13 @@ export function MobileEditDrawer({
             )}
           </div>
         ) : (
-          /* Minimized Bottom Tool Dock: Grid | Frame | Paper | Mode | Transform (Icon-only, active shows icon + name) */
-          <nav className="flex items-center justify-around px-2 py-1.5 pb-[max(env(safe-area-inset-bottom),14px)] bg-[#161e27] border-t border-[#273444]">
+          /* Minimized bottom tool dock. Every tab carries its label, not just
+             the active one — five unlabelled glyphs made the user guess, and
+             the active-only label also changed the row height on each tap. */
+          <nav
+            aria-label="Editor tools"
+            className="flex items-stretch justify-around gap-0.5 px-1.5 py-1 pb-[max(env(safe-area-inset-bottom),10px)] bg-surface border-t border-line"
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -203,24 +212,22 @@ export function MobileEditDrawer({
                       onSelectTab(tab.id);
                     }
                   }}
-                  className="flex-1 min-w-[54px] h-[52px] flex items-center justify-center rounded-xl transition-all active:scale-95 touch-manipulation cursor-pointer"
-                  title={tab.label}
-                  aria-label={tab.label}
+                  aria-pressed={isActive}
+                  className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 rounded-lg py-1.5 transition-colors active:scale-95 touch-manipulation cursor-pointer ${
+                    isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-strong'
+                  }`}
                 >
-                  {isActive ? (
-                    <div className="flex flex-col items-center justify-center gap-1 animate-fade-in">
-                      <div className="w-8 h-8 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/50 text-[#38bdf8] flex items-center justify-center shadow-[0_0_12px_rgba(56,189,248,0.25)]">
-                        <Icon className="w-4 h-4 stroke-[2.2]" />
-                      </div>
-                      <span className="text-[10px] font-bold text-[#38bdf8] tracking-wider leading-none">
-                        {tab.label}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-[#94a3b8] hover:text-[#f8fafc] hover:bg-[#111820] transition-colors">
-                      <Icon className="w-5 h-5 stroke-[1.8]" />
-                    </div>
-                  )}
+                  <Icon
+                    className={`w-5 h-5 shrink-0 ${isActive ? 'stroke-[2.2]' : 'stroke-[1.8]'}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`text-2xs leading-none truncate max-w-full ${
+                      isActive ? 'font-semibold' : 'font-medium'
+                    }`}
+                  >
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}

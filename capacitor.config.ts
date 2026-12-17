@@ -14,7 +14,12 @@ const config: CapacitorConfig = {
       backgroundColor: '#0b0f14',
     },
     SplashScreen: {
-      launchShowDuration: 1800,
+      // The web splash hides this itself the moment it mounts, so in practice
+      // the native image is only up for the web boot and the animation then
+      // runs uninterrupted. launchShowDuration is just a fallback cap for the
+      // case where the web layer never loads — autoHide stays true so a failed
+      // boot degrades to a blank app rather than a splash frozen forever.
+      launchShowDuration: 2500,
       launchAutoHide: true,
       backgroundColor: '#0b0f14',
       androidSplashResourceName: 'splash',

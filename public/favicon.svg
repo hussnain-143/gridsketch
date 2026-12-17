@@ -1,46 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Graphite Dark Background -->
-  <rect width="512" height="512" rx="114" fill="#0B0F14" />
-  <rect x="2" y="2" width="508" height="508" rx="112" fill="none" stroke="#273444" stroke-width="2.5" />
+  <!-- GridSketch mark: 2x2 drafting grid, active cell filled.
+       Built to stay legible at 16px. -->
+  <rect width="512" height="512" rx="114" fill="#161E27"/>
+  <rect x="1.25" y="1.25" width="509.5" height="509.5" rx="113" fill="none" stroke="#334155" stroke-width="2.5"/>
 
-  <!-- Architectural Precision Drafting Grid -->
-  <g stroke="#334155" stroke-width="2" opacity="0.65">
-    <line x1="80" y1="120" x2="432" y2="120" />
-    <line x1="80" y1="188" x2="432" y2="188" />
-    <line x1="80" y1="256" x2="432" y2="256" />
-    <line x1="80" y1="324" x2="432" y2="324" />
-    <line x1="80" y1="392" x2="432" y2="392" />
+  <!-- Active cell -->
+  <rect x="256" y="96" width="160" height="160" fill="#38BDF8"/>
 
-    <line x1="120" y1="80" x2="120" y2="432" />
-    <line x1="188" y1="80" x2="188" y2="432" />
-    <line x1="256" y1="80" x2="256" y2="432" />
-    <line x1="324" y1="80" x2="324" y2="432" />
-    <line x1="392" y1="80" x2="392" y2="432" />
+  <!-- Crop marks -->
+  <g stroke="#38BDF8" stroke-width="14" opacity="0.5" stroke-linecap="round" fill="none">
+    <path d="M 48 76 V 48 H 76"/>
+    <path d="M 436 48 H 464 V 76"/>
+    <path d="M 464 436 V 464 H 436"/>
+    <path d="M 76 464 H 48 V 436"/>
   </g>
 
-  <!-- Precision Corner Crop Marks -->
-  <g stroke="#38BDF8" stroke-width="2" opacity="0.45" stroke-linecap="round">
-    <path d="M 68 84 H 84 V 68" fill="none" />
-    <path d="M 444 84 H 428 V 68" fill="none" />
-    <path d="M 68 428 H 84 V 444" fill="none" />
-    <path d="M 444 428 H 428 V 444" fill="none" />
+  <!-- 2x2 grid -->
+  <g stroke="#F8FAFC" stroke-width="40" stroke-linecap="square" fill="none">
+    <rect x="96" y="96" width="320" height="320"/>
+    <line x1="256" y1="96" x2="256" y2="416"/>
+    <line x1="96" y1="256" x2="416" y2="256"/>
   </g>
-
-  <!-- Stylized Geometric G Symbol -->
-  <path d="M 372 168 
-           C 344 120, 304 104, 256 104 
-           C 172 104, 112 172, 112 256 
-           C 112 340, 172 408, 256 408 
-           C 336 408, 396 348, 396 268 
-           L 396 256 
-           L 256 256"
-        fill="none"
-        stroke="#F8FAFC"
-        stroke-width="38"
-        stroke-linecap="round"
-        stroke-linejoin="round" />
-
-  <!-- Single Blueprint Cyan Highlight Reticle Node -->
-  <circle cx="256" cy="256" r="14" fill="#38BDF8" />
-  <circle cx="256" cy="256" r="28" fill="none" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="4 3" opacity="0.85" />
 </svg>

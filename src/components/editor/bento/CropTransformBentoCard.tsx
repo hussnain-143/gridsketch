@@ -95,12 +95,18 @@ export function CropTransformBentoCard({
       colSpan={colSpan}
     >
       {/* 4 Geometric Operations (Icons Only) */}
-      <div className="grid grid-cols-4 gap-1.5">
+      <div>
+        <div className="flex items-center gap-1.5 mb-1.5 text-muted">
+          <RotateCw className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <span className="text-2xs font-semibold uppercase tracking-wider">Orientation</span>
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
         <button
           type="button"
           onClick={handleRotateCW}
-          className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.12)] hover:border-[#7dd3fc]/40 flex items-center justify-center transition-all text-[#7dd3fc]"
+          className="p-3 rounded-xl bg-sunken hover:bg-accent/15 border border-hairline hover:border-accent/40 flex items-center justify-center transition-all text-accent"
           title="Rotate 90° Clockwise"
+          aria-label="Rotate 90° Clockwise"
         >
           <RotateCw className="w-4 h-4" />
         </button>
@@ -108,8 +114,9 @@ export function CropTransformBentoCard({
         <button
           type="button"
           onClick={handleRotateCCW}
-          className="p-3 rounded-xl bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border border-[rgba(125,211,252,0.12)] hover:border-[#7dd3fc]/40 flex items-center justify-center transition-all text-[#7dd3fc]"
+          className="p-3 rounded-xl bg-sunken hover:bg-accent/15 border border-hairline hover:border-accent/40 flex items-center justify-center transition-all text-accent"
           title="Rotate 90° Counter-Clockwise"
+          aria-label="Rotate 90° Counter-Clockwise"
         >
           <RotateCcw className="w-4 h-4" />
         </button>
@@ -117,12 +124,13 @@ export function CropTransformBentoCard({
         <button
           type="button"
           onClick={() => onChange({ flipH: !transform.flipH })}
-          className={`p-3 rounded-xl border flex items-center justify-center transition-all ${
-            transform.flipH
-              ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.3)]'
-              : 'bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+          aria-pressed={transform.flipH}
+          className={`p-3 rounded-xl border flex items-center justify-center transition-all ${ transform.flipH
+              ? 'bg-accent text-oncolor font-bold border-accent'
+              : 'bg-sunken hover:bg-accent/15 border-hairline text-muted hover:text-strong'
           }`}
           title="Flip Horizontal"
+          aria-label="Flip Horizontal"
         >
           <FlipHorizontal className="w-4 h-4" />
         </button>
@@ -130,21 +138,24 @@ export function CropTransformBentoCard({
         <button
           type="button"
           onClick={() => onChange({ flipV: !transform.flipV })}
-          className={`p-3 rounded-xl border flex items-center justify-center transition-all ${
-            transform.flipV
-              ? 'bg-[#7dd3fc] text-[#0a0e1a] font-bold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.3)]'
-              : 'bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/15 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+          aria-pressed={transform.flipV}
+          className={`p-3 rounded-xl border flex items-center justify-center transition-all ${ transform.flipV
+              ? 'bg-accent text-oncolor font-bold border-accent'
+              : 'bg-sunken hover:bg-accent/15 border-hairline text-muted hover:text-strong'
           }`}
           title="Flip Vertical"
+          aria-label="Flip Vertical"
         >
           <FlipVertical className="w-4 h-4" />
         </button>
+        </div>
       </div>
 
       {/* Aspect Ratio Selector (Icons Only) */}
       <div>
-        <div className="flex items-center mb-1.5 text-[#7dd3fc]" title="Aspect Ratio Preset Lock">
-          <Square className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1.5 mb-1.5 text-muted">
+          <Square className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+          <span className="text-2xs font-semibold uppercase tracking-wider">Aspect Ratio</span>
         </div>
         <div className="grid grid-cols-6 gap-1.5">
           {ASPECT_RATIOS.map((item) => {
@@ -156,10 +167,11 @@ export function CropTransformBentoCard({
                 type="button"
                 onClick={() => handleSelectAspectRatio(item.id)}
                 title={item.label}
-                className={`py-2 px-1 rounded-xl border flex items-center justify-center transition-all ${
-                  active
-                    ? 'bg-[#7dd3fc] text-[#0a0e1a] font-semibold border-[#7dd3fc] shadow-[0_0_15px_rgba(125,211,252,0.25)]'
-                    : 'bg-[rgba(10,14,26,0.6)] hover:bg-[#7dd3fc]/10 border-[rgba(125,211,252,0.12)] text-[#94a3b8] hover:text-[#f0f6fc]'
+                aria-label={item.label}
+                aria-pressed={active}
+                className={`py-2 px-1 rounded-xl border flex items-center justify-center transition-all ${ active
+                    ? 'bg-accent text-oncolor font-semibold border-accent'
+                    : 'bg-sunken hover:bg-accent/10 border-hairline text-muted hover:text-strong'
                 }`}
               >
                 <Icon className="w-4 h-4" />
