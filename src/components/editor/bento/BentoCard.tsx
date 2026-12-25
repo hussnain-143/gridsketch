@@ -1,7 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { LucideIcon, ChevronDown, ChevronUp } from 'lucide-react';
+
+/**
+ * `plain` strips the card chrome (border, shadow, padding, title row). The
+ * mobile edit sheet sets it: there the sheet's own tab already names the
+ * panel, so a second titled card inside it only cost vertical space.
+ */
+export type BentoCardVariant = 'card' | 'plain';
+export const BentoCardVariantContext = createContext<BentoCardVariant>('card');
 
 export interface BentoCardProps {
   title: string;
@@ -30,6 +38,16 @@ export function BentoCard({
   colSpan = '',
 }: BentoCardProps) {
   const [isExpanded, setIsExpanded] = useState<boolean>(defaultExpanded);
+  const variant = useContext(BentoCardVariantContext);
+
+  if (variant === 'plain') {
+    return (
+      <div className={`flex flex-col ${className}`}>
+        {action && <div className="flex justify-end mb-2">{action}</div>}
+        <div className="space-y-3 text-xs text-strong flex-1 flex flex-col">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div

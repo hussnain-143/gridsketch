@@ -4,14 +4,32 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 
 /** Longest the splash may ever stay on screen, whatever else happens. */
-const HARD_DISMISS_MS = 4200;
+const HARD_DISMISS_MS = 3200;
 
 /** Geometry of the mark, mirrored from BrandLogoMark. */
 const FRAME_PERIMETER = 1280; // 4 × 320
 const LINE_LENGTH = 320;
 
+const SEEN_KEY = 'gridsketch_splash_seen';
+
+/**
+ * On the web the splash only needs to play once per session: a reload while
+ * editing should not cost another second and a half. Native launches always
+ * show it, since the OS splash is handing off to this one.
+ */
+function shouldSkipSplash(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const isNative = !!(window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+    if (isNative) return false;
+    return sessionStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function AnimatedSplashScreen() {
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(() => shouldSkipSplash());
 
   const containerRef = useRef<HTMLDivElement>(null);
   const tileRef = useRef<SVGGElement>(null);
@@ -30,6 +48,11 @@ export function AnimatedSplashScreen() {
   const finish = useCallback(() => {
     if (dismissedRef.current) return;
     dismissedRef.current = true;
+    try {
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      // Private mode or storage disabled: the splash simply replays.
+    }
     setIsDismissed(true);
   }, []);
 
@@ -50,6 +73,7 @@ export function AnimatedSplashScreen() {
   }, [finish]);
 
   useEffect(() => {
+    if (dismissedRef.current || isDismissed) return;
     let cancelled = false;
 
     // Hand off from the native Capacitor splash as soon as this component is
@@ -132,30 +156,30 @@ export function AnimatedSplashScreen() {
       timelineRef.current = tl;
 
       // 1 — the tile arrives
-      tl.to(tileRef.current, { opacity: 1, scale: 1, duration: 0.42, ease: 'power3.out' }, 0);
+      tl.to(tileRef.current, { opacity: 1, scale: 1, duration: 0.32, ease: 'power3.out' }, 0);
 
       // 2 — the grid draws itself
-      tl.to(frameRef.current, { strokeDashoffset: 0, duration: 0.6, ease: 'power2.inOut' }, 0.14);
+      tl.to(frameRef.current, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.inOut' }, 0.1);
       tl.to(
         [vLineRef.current, hLineRef.current],
-        { strokeDashoffset: 0, duration: 0.45, stagger: 0.08, ease: 'power2.out' },
-        0.42
+        { strokeDashoffset: 0, duration: 0.32, stagger: 0.06, ease: 'power2.out' },
+        0.3
       );
 
       // 3 — the active cell fills: the "sketch" beat
-      tl.to(cellRef.current, { scaleY: 1, duration: 0.38, ease: 'power3.out' }, 0.62);
+      tl.to(cellRef.current, { scaleY: 1, duration: 0.3, ease: 'power3.out' }, 0.45);
 
       // 4 — crop marks register
-      tl.to(cropRef.current, { opacity: 1, duration: 0.3, ease: 'power1.out' }, 0.78);
+      tl.to(cropRef.current, { opacity: 1, duration: 0.25, ease: 'power1.out' }, 0.55);
 
       // 5 — wordmark and tagline
-      tl.to(titleRef.current, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.8);
-      tl.to(taglineRef.current, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0.96);
+      tl.to(titleRef.current, { opacity: 1, y: 0, duration: 0.35, ease: 'power3.out' }, 0.55);
+      tl.to(taglineRef.current, { opacity: 1, duration: 0.35, ease: 'power2.out' }, 0.68);
 
       // 6 — progress runs under the whole reveal
-      tl.to(progressRef.current, { width: '100%', duration: 0.95, ease: 'power1.inOut' }, 0.7);
+      tl.to(progressRef.current, { width: '100%', duration: 0.7, ease: 'power1.inOut' }, 0.45);
 
-      tl.to({}, { duration: 0.22 });
+      tl.to({}, { duration: 0.15 });
     }, containerRef);
 
     return () => {
@@ -163,7 +187,7 @@ export function AnimatedSplashScreen() {
       window.clearTimeout(hardStop);
       ctx.revert();
     };
-  }, [finish]);
+  }, [finish, isDismissed]);
 
   if (isDismissed) return null;
 

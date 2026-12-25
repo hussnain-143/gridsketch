@@ -33,7 +33,8 @@ export function computeGridCoordinates(
   width: number,
   height: number,
   grid: GridConfig,
-  paper?: PaperConfig
+  paper?: PaperConfig,
+  physicalRefWidth?: number
 ): GridCoordinates {
   const { rows, columns, lockAspectRatio, gridMode, cellSize, sizeUnit } = grid;
 
@@ -76,7 +77,11 @@ export function computeGridCoordinates(
             : PAPER_SIZES[paper.preset]?.heightMm ?? 297;
         paperW = isLandscape ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
       }
-      const pxPerMm = width / Math.max(1, paperW);
+      // The sheet's physical width maps onto `physicalRefWidth` pixels (the
+      // page), which is not the grid's own width when the grid is snapped
+      // to the photo inside the page.
+      const refWidth = physicalRefWidth && physicalRefWidth > 0 ? physicalRefWidth : width;
+      const pxPerMm = refWidth / Math.max(1, paperW);
       cellPx = targetMm * pxPerMm;
     }
 
@@ -158,7 +163,8 @@ export function drawGridOverlay(
   height: number,
   grid: GridConfig,
   renderLabels: boolean = true,
-  paper?: PaperConfig
+  paper?: PaperConfig,
+  physicalRefWidth?: number
 ): void {
   const {
     rows,
@@ -177,7 +183,7 @@ export function drawGridOverlay(
 
   if (rows <= 0 || columns <= 0 || opacity <= 0) return;
 
-  const { colX, rowY } = computeGridCoordinates(width, height, grid, paper);
+  const { colX, rowY } = computeGridCoordinates(width, height, grid, paper, physicalRefWidth);
 
   ctx.save();
   ctx.globalAlpha = opacity;
@@ -295,14 +301,18 @@ export function drawGridOverlay(
     ctx.save();
     const sampleW = colX[1] - colX[0];
     const sampleH = rowY[1] - rowY[0];
+    // `labelSize` is specified for a ~1200px-wide reference; scale it with the
+    // surface so a 14px label is legible on a 4000px export and not a smear
+    // on a 600px one.
+    const resolutionScale = Math.max(0.6, Math.min(4, width / 1200));
     const maxAllowedSize = Math.min(sampleW * 0.35, sampleH * 0.35);
-    const computedFontSize = Math.max(9, Math.min(labelSize, maxAllowedSize));
+    const computedFontSize = Math.max(9, Math.min(labelSize * resolutionScale, maxAllowedSize));
     ctx.font = `bold ${computedFontSize}px ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const padding = 3;
-    const pillRadius = 3;
+    const padding = Math.max(3, Math.round(computedFontSize * 0.25));
+    const pillRadius = Math.max(3, Math.round(computedFontSize * 0.2));
 
     // Draw Column Labels (Top edge of each column)
     for (let c = 0; c < columns; c++) {
@@ -375,12 +385,13 @@ export function drawGridOverlayOnRect(
   rectH: number,
   grid: GridConfig,
   renderLabels: boolean = true,
-  paper?: PaperConfig
+  paper?: PaperConfig,
+  pageWidthPx?: number
 ): void {
   if (rectW <= 0 || rectH <= 0) return;
   ctx.save();
   ctx.translate(rectX, rectY);
-  drawGridOverlay(ctx, rectW, rectH, grid, renderLabels, paper);
+  drawGridOverlay(ctx, rectW, rectH, grid, renderLabels, paper, pageWidthPx);
   ctx.restore();
 }
 

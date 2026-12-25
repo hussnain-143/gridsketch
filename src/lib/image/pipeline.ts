@@ -5,83 +5,83 @@ import {
 } from '@/types/editor';
 import { processWithWebGL } from './webgl-pipeline';
 
+/** Anything the editor can treat as a pixel source. */
+export type ImageSource = HTMLImageElement | HTMLCanvasElement;
+
+export function sourceSize(src: ImageSource): { width: number; height: number } {
+  if (src instanceof HTMLImageElement) {
+    return { width: src.naturalWidth, height: src.naturalHeight };
+  }
+  return { width: src.width, height: src.height };
+}
+
+/**
+ * Downscales a source so its longest side is at most `maxDim`. Returns the
+ * source itself when it already fits — the live preview pipeline runs on
+ * this, while export reprocesses the full-resolution source on demand.
+ */
+export function createPreviewCanvas(src: HTMLCanvasElement, maxDim: number): HTMLCanvasElement {
+  const { width, height } = sourceSize(src);
+  const longest = Math.max(width, height);
+  if (longest <= maxDim) return src;
+  const ratio = maxDim / longest;
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(width * ratio));
+  out.height = Math.max(1, Math.round(height * ratio));
+  const ctx = out.getContext('2d');
+  if (!ctx) return src;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, out.width, out.height);
+  return out;
+}
+
 /**
  * Applies geometric transformation (rotation, flips, crop) to source image
  * and returns an off-screen HTMLCanvasElement containing the transformed pixels.
  */
 export function applyTransforms(
-  image: HTMLImageElement,
+  image: ImageSource,
   transform: TransformConfig
 ): HTMLCanvasElement {
+  const { rotation, flipH, flipV, crop } = transform;
+  const { width: srcW, height: srcH } = sourceSize(image);
+  const isRotated90or270 = rotation === 90 || rotation === 270;
+
+  // Dimensions of the full rotated image
+  const baseWidth = Math.max(1, isRotated90or270 ? srcH : srcW);
+  const baseHeight = Math.max(1, isRotated90or270 ? srcW : srcH);
+
+  const hasCrop = !!(crop && crop.width > 0 && crop.height > 0);
+  const cropX = hasCrop ? Math.round(crop!.x * baseWidth) : 0;
+  const cropY = hasCrop ? Math.round(crop!.y * baseHeight) : 0;
+  const outW = hasCrop ? Math.max(1, Math.round(crop!.width * baseWidth)) : baseWidth;
+  const outH = hasCrop ? Math.max(1, Math.round(crop!.height * baseHeight)) : baseHeight;
+
+  // Draw straight into the output canvas: translating by the crop origin
+  // means the rotated image is only rasterised once, instead of rendering a
+  // full-size intermediate and copying the crop out of it.
   const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Could not get 2d context');
 
-  const { rotation, flipH, flipV, crop } = transform;
-  const isRotated90or270 = rotation === 90 || rotation === 270;
-
-  // Set initial dimensions based on rotation
-  const baseWidth = isRotated90or270 ? image.naturalHeight : image.naturalWidth;
-  const baseHeight = isRotated90or270 ? image.naturalWidth : image.naturalHeight;
-
-  // Create temporary canvas for full transformed image
-  const fullCanvas = document.createElement('canvas');
-  fullCanvas.width = Math.max(1, baseWidth);
-  fullCanvas.height = Math.max(1, baseHeight);
-  const fullCtx = fullCanvas.getContext('2d', { willReadFrequently: true });
-  if (!fullCtx) throw new Error('Could not get full 2d context');
-
-  // Center coordinate system for transforms
-  fullCtx.save();
-  fullCtx.translate(baseWidth / 2, baseHeight / 2);
-
+  ctx.save();
+  ctx.translate(-cropX + baseWidth / 2, -cropY + baseHeight / 2);
   if (rotation !== 0) {
-    fullCtx.rotate((rotation * Math.PI) / 180);
+    ctx.rotate((rotation * Math.PI) / 180);
   }
-
-  const scaleX = flipH ? -1 : 1;
-  const scaleY = flipV ? -1 : 1;
-  fullCtx.scale(scaleX, scaleY);
-
-  // Draw original image centered
-  fullCtx.drawImage(
-    image,
-    -image.naturalWidth / 2,
-    -image.naturalHeight / 2
-  );
-  fullCtx.restore();
-
-  // If crop is active, carve out cropped region
-  if (crop && crop.width > 0 && crop.height > 0) {
-    const cropX = Math.round(crop.x * baseWidth);
-    const cropY = Math.round(crop.y * baseHeight);
-    const cropW = Math.max(1, Math.round(crop.width * baseWidth));
-    const cropH = Math.max(1, Math.round(crop.height * baseHeight));
-
-    canvas.width = cropW;
-    canvas.height = cropH;
-    ctx.drawImage(
-      fullCanvas,
-      cropX,
-      cropY,
-      cropW,
-      cropH,
-      0,
-      0,
-      cropW,
-      cropH
-    );
-  } else {
-    canvas.width = baseWidth;
-    canvas.height = baseHeight;
-    ctx.drawImage(fullCanvas, 0, 0);
-  }
+  ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.drawImage(image, -srcW / 2, -srcH / 2);
+  ctx.restore();
 
   return canvas;
 }
 
 /**
- * Fast separable 1D box blur
+ * Separable box blur with a sliding window: O(1) per pixel regardless of radius.
+ * Edges are clamped (the window is averaged over in-bounds samples only).
  */
 function applyFastBoxBlur(
   data: Uint8ClampedArray,
@@ -92,48 +92,60 @@ function applyFastBoxBlur(
   if (radius <= 0) return;
   const copy = new Uint8ClampedArray(data);
 
-  // Horizontal pass
+  // Horizontal pass: copy -> data
   for (let y = 0; y < height; y++) {
-    const rowOffset = y * width * 4;
+    const row = y * width * 4;
+    let r = 0, g = 0, b = 0, count = 0;
+    const init = Math.min(radius, width - 1);
+    for (let k = 0; k <= init; k++) {
+      const i = row + k * 4;
+      r += copy[i]; g += copy[i + 1]; b += copy[i + 2]; count++;
+    }
     for (let x = 0; x < width; x++) {
-      let r = 0, g = 0, b = 0, count = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const nx = x + k;
-        if (nx >= 0 && nx < width) {
-          const idx = rowOffset + nx * 4;
-          r += copy[idx];
-          g += copy[idx + 1];
-          b += copy[idx + 2];
-          count++;
-        }
+      const o = row + x * 4;
+      data[o] = r / count;
+      data[o + 1] = g / count;
+      data[o + 2] = b / count;
+      const addX = x + radius + 1;
+      if (addX < width) {
+        const i = row + addX * 4;
+        r += copy[i]; g += copy[i + 1]; b += copy[i + 2]; count++;
       }
-      const outIdx = rowOffset + x * 4;
-      data[outIdx] = r / count;
-      data[outIdx + 1] = g / count;
-      data[outIdx + 2] = b / count;
+      const remX = x - radius;
+      if (remX >= 0) {
+        const i = row + remX * 4;
+        r -= copy[i]; g -= copy[i + 1]; b -= copy[i + 2]; count--;
+      }
     }
   }
 
   copy.set(data);
 
-  // Vertical pass
+  // Vertical pass: copy -> data
+  const stride = width * 4;
   for (let x = 0; x < width; x++) {
+    const col = x * 4;
+    let r = 0, g = 0, b = 0, count = 0;
+    const init = Math.min(radius, height - 1);
+    for (let k = 0; k <= init; k++) {
+      const i = col + k * stride;
+      r += copy[i]; g += copy[i + 1]; b += copy[i + 2]; count++;
+    }
     for (let y = 0; y < height; y++) {
-      let r = 0, g = 0, b = 0, count = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const ny = y + k;
-        if (ny >= 0 && ny < height) {
-          const idx = (ny * width + x) * 4;
-          r += copy[idx];
-          g += copy[idx + 1];
-          b += copy[idx + 2];
-          count++;
-        }
+      const o = col + y * stride;
+      data[o] = r / count;
+      data[o + 1] = g / count;
+      data[o + 2] = b / count;
+      const addY = y + radius + 1;
+      if (addY < height) {
+        const i = col + addY * stride;
+        r += copy[i]; g += copy[i + 1]; b += copy[i + 2]; count++;
       }
-      const outIdx = (y * width + x) * 4;
-      data[outIdx] = r / count;
-      data[outIdx + 1] = g / count;
-      data[outIdx + 2] = b / count;
+      const remY = y - radius;
+      if (remY >= 0) {
+        const i = col + remY * stride;
+        r -= copy[i]; g -= copy[i + 1]; b -= copy[i + 2]; count--;
+      }
     }
   }
 }
@@ -174,7 +186,7 @@ function applySharpen(
 }
 
 /**
- * Fast local luminance blur using separable 1D passes
+ * Separable float box blur over a luminance plane, sliding window (O(1)/px).
  */
 function computeLuminanceBlur(
   lum: Float32Array,
@@ -186,36 +198,30 @@ function computeLuminanceBlur(
   const out = new Float32Array(pixelCount);
   const temp = new Float32Array(pixelCount);
 
-  // Horizontal pass
   for (let y = 0; y < height; y++) {
-    const rowOffset = y * width;
+    const row = y * width;
+    let sum = 0, count = 0;
+    const init = Math.min(radius, width - 1);
+    for (let k = 0; k <= init; k++) { sum += lum[row + k]; count++; }
     for (let x = 0; x < width; x++) {
-      let sum = 0;
-      let count = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const nx = x + k;
-        if (nx >= 0 && nx < width) {
-          sum += lum[rowOffset + nx];
-          count++;
-        }
-      }
-      temp[rowOffset + x] = sum / count;
+      temp[row + x] = sum / count;
+      const addX = x + radius + 1;
+      if (addX < width) { sum += lum[row + addX]; count++; }
+      const remX = x - radius;
+      if (remX >= 0) { sum -= lum[row + remX]; count--; }
     }
   }
 
-  // Vertical pass
   for (let x = 0; x < width; x++) {
+    let sum = 0, count = 0;
+    const init = Math.min(radius, height - 1);
+    for (let k = 0; k <= init; k++) { sum += temp[k * width + x]; count++; }
     for (let y = 0; y < height; y++) {
-      let sum = 0;
-      let count = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const ny = y + k;
-        if (ny >= 0 && ny < height) {
-          sum += temp[ny * width + x];
-          count++;
-        }
-      }
       out[y * width + x] = sum / count;
+      const addY = y + radius + 1;
+      if (addY < height) { sum += temp[addY * width + x]; count++; }
+      const remY = y - radius;
+      if (remY >= 0) { sum -= temp[remY * width + x]; count--; }
     }
   }
 

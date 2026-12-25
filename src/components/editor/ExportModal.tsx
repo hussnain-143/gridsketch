@@ -81,6 +81,25 @@ export function ExportModal({
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState<boolean>(false);
 
+  // The modal is mounted (closed) from the first render, so the initial
+  // config captured an empty image name and the default label mode. Re-sync
+  // the studio-derived fields on each open and clear stale results. Done as
+  // state adjusted during render (React's prop-change pattern), not an effect.
+  const [wasOpen, setWasOpen] = useState<boolean>(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setConfig((prev) => ({
+        ...prev,
+        includeLabels: grid.labelMode !== 'none',
+        drafterTitle: prev.drafterTitle || imageName,
+      }));
+      setErrorMessage(null);
+      setExportSuccess(false);
+      setSavedPath(null);
+    }
+  }
+
   if (!isOpen || !processedCanvas) return null;
 
   const scaleAnalysis = calculatePaperGridScale(

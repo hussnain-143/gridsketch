@@ -45,6 +45,8 @@ export function PrintModal({
   const [isPdfGenerating, setIsPdfGenerating] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState<boolean>(false);
+  // Android/iOS WebViews have no print dialog; the PDF is the print path there.
+  const isNative = Capacitor.isNativePlatform();
 
   const scaleAnalysis = processedCanvas
     ? calculatePaperGridScale(
@@ -159,6 +161,7 @@ export function PrintModal({
       subtitle="Calibrated to exact paper standards for home printers"
       icon={Printer}
       size="lg"
+      printable
       footer={
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4 text-xs text-muted">
@@ -187,19 +190,25 @@ export function PrintModal({
             <button
               onClick={handlePrintPdfDownload}
               disabled={isPdfGenerating}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md border border-line bg-surface text-accent hover:bg-accent/10 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-md font-semibold text-xs transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                isNative
+                  ? 'bg-accent hover:bg-accent-lo text-oncolor'
+                  : 'border border-line bg-surface text-accent hover:bg-accent/10'
+              }`}
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isPdfGenerating ? 'Generating PDF…' : 'Save Print PDF'}</span>
             </button>
 
-            <button
-              onClick={handleBrowserPrint}
-              className="flex items-center gap-2 px-4 py-2 rounded-md font-semibold text-xs transition-colors bg-accent hover:bg-accent-lo text-oncolor cursor-pointer"
-            >
-              <Printer className="w-4 h-4" aria-hidden="true" />
-              <span>Print Sheet Now</span>
-            </button>
+            {!isNative && (
+              <button
+                onClick={handleBrowserPrint}
+                className="flex items-center gap-2 px-4 py-2 rounded-md font-semibold text-xs transition-colors bg-accent hover:bg-accent-lo text-oncolor cursor-pointer"
+              >
+                <Printer className="w-4 h-4" aria-hidden="true" />
+                <span>Print Sheet Now</span>
+              </button>
+            )}
           </div>
         </div>
       }

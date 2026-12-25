@@ -5,23 +5,6 @@ let cachedFXCanvas: fx.GLFXCanvas | null = null;
 let webGLFailed = false;
 
 /**
- * Checks whether WebGL is available and functional in the current browser/webview.
- */
-export function isWebGLAvailable(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (webGLFailed) return false;
-  try {
-    const testCanvas = document.createElement('canvas');
-    return !!(
-      window.WebGLRenderingContext &&
-      (testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl'))
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Returns or creates a singleton glfx WebGL canvas.
  */
 function getFXCanvas(): fx.GLFXCanvas | null {
@@ -36,6 +19,33 @@ function getFXCanvas(): fx.GLFXCanvas | null {
     }
   }
   return cachedFXCanvas;
+}
+
+
+type CurvePoints = [number, number][];
+
+/**
+ * Builds a glfx `curves()` point set that reproduces the CPU pipeline's
+ * exposure / shadows / highlights shaping, so those sliders behave the same
+ * whichever backend renders the frame.
+ */
+function buildToneCurve(exposure: number, shadows: number, highlights: number): CurvePoints | null {
+  if (exposure === 0 && shadows === 0 && highlights === 0) return null;
+  const exposureMult = Math.pow(2, exposure / 50);
+  const points: CurvePoints = [];
+  const STEPS = 16;
+  for (let i = 0; i <= STEPS; i++) {
+    const x = i / STEPS;
+    let v = x * 255 * exposureMult;
+    const lum = Math.min(1, Math.max(0, v / 255));
+    if (lum < 0.5 && shadows !== 0) {
+      v += (1 - lum * 2) * (shadows / 100) * 80;
+    } else if (lum >= 0.5 && highlights !== 0) {
+      v += (lum - 0.5) * 2 * (highlights / 100) * 80;
+    }
+    points.push([x, Math.min(1, Math.max(0, v / 255))]);
+  }
+  return points;
 }
 
 /**
@@ -79,10 +89,19 @@ export function processWithWebGL(
     const {
       brightness = 0,
       contrast = 0,
+      exposure = 0,
+      shadows = 0,
+      highlights = 0,
       saturation = 0,
       sharpness = 0,
       blur = 0,
     } = adjustments;
+
+    // 0. Exposure, shadows & highlights as a single tone curve
+    const toneCurve = buildToneCurve(exposure, shadows, highlights);
+    if (toneCurve) {
+      fxCanvas.curves(toneCurve, toneCurve, toneCurve);
+    }
 
     // 1. Photographic Brightness & Contrast (glfx range: -1 to 1)
     if (brightness !== 0 || contrast !== 0) {

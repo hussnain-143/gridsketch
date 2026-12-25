@@ -66,7 +66,7 @@ export function MobileMenuDrawer({
     }
   };
 
-  const handleBackdropClick = (e: React.MouseEvent | React.TouchEvent) => {
+  const handleBackdropClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onClose();
   };
@@ -89,7 +89,6 @@ export function MobileMenuDrawer({
         aria-label="Close menu backdrop"
         className="absolute inset-0 bg-black/80 backdrop-blur-sm z-0 cursor-pointer touch-manipulation animate-backdrop-fade"
         onClick={handleBackdropClick}
-        onTouchEnd={handleBackdropClick}
       />
 
       {/* Slide-in Drawer Container on the RIGHT */}

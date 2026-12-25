@@ -18,6 +18,11 @@ export interface DialogProps {
   children: React.ReactNode;
   className?: string;
   bodyClassName?: string;
+  /**
+   * Keep the dialog in the print flow. By default dialogs carry `no-print`;
+   * the print preview must not, or `window.print()` produces a blank sheet.
+   */
+  printable?: boolean;
 }
 
 const SIZES: Record<NonNullable<DialogProps['size']>, string> = {
@@ -45,6 +50,7 @@ export function Dialog({
   children,
   className = '',
   bodyClassName = '',
+  printable = false,
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -96,7 +102,7 @@ export function Dialog({
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md select-none animate-backdrop-fade"
+      className={`${printable ? '' : 'no-print'} fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md select-none animate-backdrop-fade`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

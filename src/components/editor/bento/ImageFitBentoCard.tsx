@@ -222,7 +222,7 @@ export function ImageFitBentoCard({
                 max="10000"
                 value={currCustomW}
                 onChange={(e) => handleWidthChange(parseInt(e.target.value) || 1)}
-                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50 focus:"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50"
               />
             </div>
 
@@ -255,7 +255,7 @@ export function ImageFitBentoCard({
                 max="10000"
                 value={currCustomH}
                 onChange={(e) => handleHeightChange(parseInt(e.target.value) || 1)}
-                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50 focus:"
+                className="w-full bg-surface border border-hairline rounded-lg px-2.5 py-1.5 text-strong font-mono text-xs focus:outline-none focus:border-accent/50"
               />
             </div>
           </div>

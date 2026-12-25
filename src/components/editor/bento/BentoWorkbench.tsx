@@ -37,6 +37,9 @@ interface BentoWorkbenchProps {
   onTransformChange: (updates: Partial<TransformConfig>) => void;
   imageWidth: number;
   imageHeight: number;
+  /** Rotated, uncropped source size — feeds the crop card's aspect presets. */
+  baseWidth?: number;
+  baseHeight?: number;
   isMovingImage?: boolean;
   onToggleMoveImage?: () => void;
   onCloseMobileDrawer?: () => void;
@@ -61,6 +64,8 @@ export function BentoWorkbench({
   onTransformChange,
   imageWidth,
   imageHeight,
+  baseWidth,
+  baseHeight,
   isMovingImage,
   onToggleMoveImage,
   onCloseMobileDrawer,
@@ -86,14 +91,7 @@ export function BentoWorkbench({
   ];
 
   return (
-    <div
-      className="flex flex-col h-full select-none"
-      style={{
-        background: 'rgba(10, 14, 26, 0.75)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-      }}
-    >
+    <div className="flex flex-col h-full select-none bg-surface">
       {/* Bento Top Header & Minimalist Filter Chips */}
       <div className="p-3 border-b border-hairline bg-surface backdrop-blur-md shrink-0 space-y-2">
         <div className="flex items-center justify-between">
@@ -190,6 +188,8 @@ export function BentoWorkbench({
             transform={transform}
             imageWidth={imageWidth}
             imageHeight={imageHeight}
+            baseWidth={baseWidth}
+            baseHeight={baseHeight}
             onChange={onTransformChange}
           />
         )}
