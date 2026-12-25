@@ -10,8 +10,15 @@ import {
   PaperConfig,
   EditorHistoryEntry,
 } from '@/types/editor';
-import { applyTransforms, processImageCanvas } from '@/lib/image/pipeline';
+import {
+  applyTransforms,
+  createPreviewCanvas,
+  processImageCanvas,
+  sourceSize,
+  type ImageSource,
+} from '@/lib/image/pipeline';
 import { debounce } from '@/lib/utils/performance';
+import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { StudioHeader, LayoutMode } from '@/components/editor/StudioHeader';
 import { StudioCanvas } from '@/components/editor/StudioCanvas';
 import { BentoWorkbench } from '@/components/editor/bento/BentoWorkbench';
@@ -39,6 +46,8 @@ const DEFAULT_GRID: GridConfig = {
   lockAspectRatio: true,
 };
 
+const DEFAULT_MODE: FilterMode = 'grayscale';
+
 const DEFAULT_TRANSFORM: TransformConfig = {
   rotation: 0,
   flipH: false,
@@ -62,62 +71,101 @@ const DEFAULT_PAPER: PaperConfig = {
   gridTarget: 'paper',
 };
 
-export default function EditorPage() {
-  // Image State (Clean empty drafting canvas by default)
-  const [imageName, setImageName] = useState<string>('');
-  const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
+/** Longest side kept for the stored source. Phones get less: a 16 MP source is heavy to hold and to filter. */
+const SOURCE_MAX_DESKTOP = 4096;
+const SOURCE_MAX_MOBILE = 3072;
 
-  // Editor Settings
+/** Most history entries kept. */
+const HISTORY_LIMIT = 60;
+
+type ToastState = { message: string; type: 'success' | 'error' | 'info' } | null;
+type HistoryState = { entries: EditorHistoryEntry[]; index: number };
+
+/**
+ * Longest side for the live preview. Filtering happens on this, then the
+ * result is scaled to fit the screen anyway — so anything past the display's
+ * own pixel budget is wasted work.
+ */
+function computePreviewMax(isDesktop: boolean): number {
+  if (typeof window === 'undefined') return 1600;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const screenPx = Math.ceil(Math.max(window.innerWidth, window.innerHeight) * dpr);
+  const cap = isDesktop ? 2048 : 1600;
+  return Math.max(1024, Math.min(cap, screenPx));
+}
+
+function snapshot(
+  grid: GridConfig,
+  mode: FilterMode,
+  adjustments: AdjustmentConfig,
+  transform: TransformConfig,
+  paper: PaperConfig
+): EditorHistoryEntry {
+  return {
+    grid: { ...grid },
+    adjustments: { ...adjustments },
+    mode,
+    transform: { ...transform, crop: transform.crop ? { ...transform.crop } : null },
+    paper: { ...paper },
+  };
+}
+
+function sameEntry(a: EditorHistoryEntry | undefined, b: EditorHistoryEntry): boolean {
+  return !!a && JSON.stringify(a) === JSON.stringify(b);
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+export default function EditorPage() {
+  const isDesktop = useIsDesktop();
+
+  // Image state
+  const [imageName, setImageName] = useState<string>('');
+  const [loadedImage, setLoadedImage] = useState<ImageSource | null>(null);
+
+  // Editor settings
   const [grid, setGrid] = useState<GridConfig>(DEFAULT_GRID);
-  const [mode, setMode] = useState<FilterMode>('grayscale');
+  const [mode, setMode] = useState<FilterMode>(DEFAULT_MODE);
   const [adjustments, setAdjustments] = useState<AdjustmentConfig>(DEFAULT_ADJUSTMENTS);
   const [transform, setTransform] = useState<TransformConfig>(DEFAULT_TRANSFORM);
   const [paper, setPaper] = useState<PaperConfig>(DEFAULT_PAPER);
 
-  // Structural Layout Mode ('bento' for Bento Grid Dashboard, 'split' for Split Studio, 'focus' for Canvas Focus)
+  // Desktop layout ('bento' dashboard, 'split' sidebar + canvas, 'focus' canvas only)
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('bento');
 
-  // UI State
+  // UI state
   const [showCompare, setShowCompare] = useState<boolean>(false);
   const [mobileMenuDrawerOpen, setMobileMenuDrawerOpen] = useState<boolean>(false);
   const [mobileEditDrawerOpen, setMobileEditDrawerOpen] = useState<boolean>(false);
   const [mobileEditTab, setMobileEditTab] = useState<MobileEditTab>('grid');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
-  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    if (toastTimeoutRef.current) {
-      clearTimeout(toastTimeoutRef.current);
-    }
-    setToast({ message, type });
-    toastTimeoutRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
-  }, []);
   const [isExportOpen, setIsExportOpen] = useState<boolean>(false);
   const [isPrintOpen, setIsPrintOpen] = useState<boolean>(false);
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState<boolean>(false);
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [showPage, setShowPage] = useState<boolean>(true);
   const [isMovingImage, setIsMovingImage] = useState<boolean>(false);
 
-  // Move mode repositions the photo on the page, so it is meaningless without
-  // one — and entering it with no image used to collapse the editing UI with
-  // nothing on screen to turn it back off.
+  // Toast
+  const [toast, setToast] = useState<ToastState>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    setToast({ message, type });
+    toastTimeoutRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+  useEffect(() => () => { if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current); }, []);
+
+  // Move mode repositions the photo on the page, so it is meaningless without one.
   const handleToggleMoveImage = useCallback(() => {
-    setIsMovingImage((prev) => {
-      if (!prev && !loadedImage) return false;
-      return !prev;
-    });
+    setIsMovingImage((prev) => (!prev && !loadedImage ? false : !prev));
   }, [loadedImage]);
 
-  // Undo / Redo History Stack
-  const [history, setHistory] = useState<EditorHistoryEntry[]>([]);
-  const [historyIndex, setHistoryIndex] = useState<number>(-1);
-  const isHistoryAction = useRef<boolean>(false);
-
-  // Rendered Canvases
-  const rawTransformedCanvas = useMemo(() => {
+  // ── Source & preview pipeline ──────────────────────────────────────────
+  // Full-resolution transformed source: what export renders from.
+  const sourceCanvas = useMemo(() => {
     if (!loadedImage) return null;
     try {
       return applyTransforms(loadedImage, transform);
@@ -126,282 +174,382 @@ export default function EditorPage() {
       return null;
     }
   }, [loadedImage, transform]);
-  const [processedCanvas, setProcessedCanvas] = useState<HTMLCanvasElement | null>(null);
 
-  // Latest state reference for stable history pushes without re-renders
-  const stateRef = useRef({ grid, mode, adjustments, transform, paper, historyIndex });
+  // Rotated-but-uncropped dimensions; crop rectangles are normalised to these.
+  const baseDims = useMemo(() => {
+    if (!loadedImage) return { width: 0, height: 0 };
+    const { width, height } = sourceSize(loadedImage);
+    const turned = transform.rotation === 90 || transform.rotation === 270;
+    return turned ? { width: height, height: width } : { width, height };
+  }, [loadedImage, transform.rotation]);
+
+  const previewMax = useMemo(() => computePreviewMax(isDesktop), [isDesktop]);
+
+  // Downscaled source the live filters run on.
+  const previewSource = useMemo(
+    () => (sourceCanvas ? createPreviewCanvas(sourceCanvas, previewMax) : null),
+    [sourceCanvas, previewMax]
+  );
+
+  const [renderedCanvas, setRenderedCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [isRendering, setIsRendering] = useState<boolean>(false);
+  // Nothing loaded → nothing shown, whatever the last render produced.
+  const processedCanvas = previewSource ? renderedCanvas : null;
+  const isProcessing = !!previewSource && isRendering;
+
   useEffect(() => {
-    stateRef.current = { grid, mode, adjustments, transform, paper, historyIndex };
-  }, [grid, mode, adjustments, transform, paper, historyIndex]);
+    if (!previewSource) return;
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    // Frame 1 flips the indicator on, frame 2 runs the (synchronous) filter,
+    // so the indicator is actually painted before the thread blocks.
+    raf1 = requestAnimationFrame(() => {
+      if (cancelled) return;
+      setIsRendering(true);
+      raf2 = requestAnimationFrame(() => {
+        if (cancelled) return;
+        try {
+          const out = processImageCanvas(previewSource, mode, adjustments);
+          if (!cancelled) setRenderedCanvas(out);
+        } catch (err) {
+          console.error('Error in pixel processing pipeline:', err);
+        } finally {
+          if (!cancelled) setIsRendering(false);
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [previewSource, mode, adjustments]);
 
-  // Record History State
-  const pushHistory = useCallback(() => {
-    if (isHistoryAction.current) {
-      isHistoryAction.current = false;
+  // Full-resolution render for export/print, built when a modal opens. The
+  // preview is reused when the source was small enough not to be downscaled.
+  const [exportCanvas, setExportCanvas] = useState<HTMLCanvasElement | null>(null);
+  const exportJobRef = useRef(0);
+  const prepareExportCanvas = useCallback(() => {
+    const job = ++exportJobRef.current;
+    if (!sourceCanvas) {
+      setExportCanvas(null);
       return;
     }
-    const { grid: g, mode: m, adjustments: a, transform: t, paper: p, historyIndex: hIdx } = stateRef.current;
-    const currentEntry: EditorHistoryEntry = {
-      grid: { ...g },
-      adjustments: { ...a },
-      mode: m,
-      transform: { ...t },
-      paper: { ...p },
-    };
-
-    setHistory((prev) => {
-      const updated = prev.slice(0, hIdx + 1);
-      return [...updated, currentEntry];
+    if (previewSource === sourceCanvas && processedCanvas) {
+      setExportCanvas(processedCanvas);
+      return;
+    }
+    setExportCanvas(null);
+    showToast('Preparing full-resolution render…', 'info');
+    requestAnimationFrame(() => {
+      if (job !== exportJobRef.current) return;
+      try {
+        setExportCanvas(processImageCanvas(sourceCanvas, mode, adjustments));
+      } catch (err) {
+        console.error('Full-resolution render failed:', err);
+        setExportCanvas(processedCanvas);
+        showToast('Full-resolution render failed — using preview quality.', 'error');
+      }
     });
-    setHistoryIndex((prev) => prev + 1);
+  }, [sourceCanvas, previewSource, processedCanvas, mode, adjustments, showToast]);
+  const releaseExportCanvas = useCallback(() => {
+    exportJobRef.current++;
+    setExportCanvas(null);
   }, []);
 
-  const debouncedHistoryRef = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    debouncedHistoryRef.current = debounce(() => {
-      pushHistory();
-    }, 350);
-    return () => {
-      debouncedHistoryRef.current = null;
-    };
-  }, [pushHistory]);
+  const imageWidth = sourceCanvas?.width ?? 0;
+  const imageHeight = sourceCanvas?.height ?? 0;
 
-  // Debounced history for sliders and drags
-  const pushHistoryDebounced = useCallback(() => {
-    debouncedHistoryRef.current?.();
+  // ── History ────────────────────────────────────────────────────────────
+  // Snapshot-based: entry 0 is the initial state, `index` is the entry the
+  // studio currently shows. A commit is requested by handlers and performed in
+  // an effect, after React has applied the state it is meant to capture.
+  const [history, setHistory] = useState<HistoryState>(() => ({
+    entries: [snapshot(DEFAULT_GRID, DEFAULT_MODE, DEFAULT_ADJUSTMENTS, DEFAULT_TRANSFORM, DEFAULT_PAPER)],
+    index: 0,
+  }));
+  const [commitTick, setCommitTick] = useState(0);
+  const requestCommit = useCallback(() => setCommitTick((t) => t + 1), []);
+  const requestCommitDebounced = useMemo(() => debounce(requestCommit, 350), [requestCommit]);
+  useEffect(() => () => requestCommitDebounced.cancel(), [requestCommitDebounced]);
+
+  // Performed during render (React's adjust-state-on-change pattern): by the
+  // time the tick has changed, this render already holds the state the
+  // handler changed, so the snapshot is exactly what the user sees.
+  const [committedTick, setCommittedTick] = useState(0);
+  if (commitTick !== committedTick) {
+    setCommittedTick(commitTick);
+    const entry = snapshot(grid, mode, adjustments, transform, paper);
+    setHistory((h) => {
+      const kept = h.entries.slice(0, h.index + 1);
+      if (sameEntry(kept[kept.length - 1], entry)) return h;
+      const entries = [...kept, entry].slice(-HISTORY_LIMIT);
+      return { entries, index: entries.length - 1 };
+    });
+  }
+
+  const applyEntry = useCallback((entry: EditorHistoryEntry) => {
+    setGrid(entry.grid);
+    setMode(entry.mode);
+    setAdjustments(entry.adjustments);
+    setTransform(entry.transform);
+    setPaper(entry.paper);
   }, []);
 
-  // Mode & Tone Adjustments Change Handler
+  const handleUndo = useCallback(() => {
+    if (history.index <= 0) return;
+    requestCommitDebounced.cancel();
+    applyEntry(history.entries[history.index - 1]);
+    setHistory((h) => ({ ...h, index: h.index - 1 }));
+  }, [history, applyEntry, requestCommitDebounced]);
+
+  const handleRedo = useCallback(() => {
+    if (history.index >= history.entries.length - 1) return;
+    requestCommitDebounced.cancel();
+    applyEntry(history.entries[history.index + 1]);
+    setHistory((h) => ({ ...h, index: h.index + 1 }));
+  }, [history, applyEntry, requestCommitDebounced]);
+
+  const canUndo = history.index > 0;
+  const canRedo = history.index < history.entries.length - 1;
+
+  // ── Change handlers (shared by every layout) ───────────────────────────
+  const handleGridChange = useCallback((updates: Partial<GridConfig>) => {
+    setGrid((prev) => ({ ...prev, ...updates }));
+    requestCommitDebounced();
+  }, [requestCommitDebounced]);
+
+  const handlePaperChange = useCallback((updates: Partial<PaperConfig>) => {
+    setPaper((prev) => ({ ...prev, ...updates }));
+    requestCommitDebounced();
+  }, [requestCommitDebounced]);
+
+  const handleModeChange = useCallback((next: FilterMode) => {
+    setMode(next);
+    requestCommit();
+  }, [requestCommit]);
+
   const handleAdjustmentsChange = useCallback((patch: Partial<AdjustmentConfig>) => {
     setAdjustments((prev) => ({ ...prev, ...patch }));
-    pushHistoryDebounced();
-  }, [pushHistoryDebounced]);
+    requestCommitDebounced();
+  }, [requestCommitDebounced]);
 
-  // Load uploaded image from session storage if transferred from splash / landing
+  const handleTransformChange = useCallback((updates: Partial<TransformConfig>) => {
+    setTransform((prev) => ({ ...prev, ...updates }));
+    requestCommitDebounced();
+  }, [requestCommitDebounced]);
+
+  const handleToggleCompare = useCallback(() => setShowCompare((p) => !p), []);
+  const handleToggleShowPage = useCallback(() => setShowPage((p) => !p), []);
+  const openExport = useCallback(() => {
+    prepareExportCanvas();
+    setIsExportOpen(true);
+  }, [prepareExportCanvas]);
+  const openPrint = useCallback(() => {
+    prepareExportCanvas();
+    setIsPrintOpen(true);
+  }, [prepareExportCanvas]);
+  const closeExport = useCallback(() => {
+    setIsExportOpen(false);
+    releaseExportCanvas();
+  }, [releaseExportCanvas]);
+  const closePrint = useCallback(() => {
+    setIsPrintOpen(false);
+    releaseExportCanvas();
+  }, [releaseExportCanvas]);
+  const triggerUpload = useCallback(() => {
+    const input = document.getElementById('studio-file-input') as HTMLInputElement | null;
+    input?.click();
+  }, []);
+
+  // Keyboard undo/redo — not while typing in a field, where Ctrl+Z means the field's own undo.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || isTypingTarget(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if (key === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  // Android hardware back: registered once, reads the latest UI state via a ref.
+  const backState = { isExportOpen, isPrintOpen, isPermissionDialogOpen, mobileMenuDrawerOpen, mobileEditDrawerOpen, isMovingImage, layoutMode, closeExport, closePrint };
+  const backStateRef = useRef(backState);
+  useEffect(() => {
+    backStateRef.current = backState;
+  });
+  useEffect(() => {
+    let disposed = false;
+    let remove: (() => void) | null = null;
+
+    (async () => {
+      try {
+        const { App } = await import('@capacitor/app');
+        const listener = await App.addListener('backButton', () => {
+          const s = backStateRef.current;
+          if (s.isPermissionDialogOpen) setIsPermissionDialogOpen(false);
+          else if (s.isExportOpen) s.closeExport();
+          else if (s.isPrintOpen) s.closePrint();
+          else if (s.mobileMenuDrawerOpen) setMobileMenuDrawerOpen(false);
+          else if (s.isMovingImage) setIsMovingImage(false);
+          else if (s.mobileEditDrawerOpen) setMobileEditDrawerOpen(false);
+          else if (s.layoutMode !== 'bento') setLayoutMode('bento');
+          else App.exitApp();
+        });
+        if (disposed) {
+          listener.remove();
+        } else {
+          remove = () => listener.remove();
+        }
+      } catch {
+        // Web: no hardware back button
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      remove?.();
+    };
+  }, []);
+
+  // ── Loading images ─────────────────────────────────────────────────────
+  const installImage = useCallback((img: ImageSource, name: string, label: string) => {
+    setLoadedImage(img);
+    setImageName(name);
+    setTransform(DEFAULT_TRANSFORM);
+    setIsMovingImage(false);
+    requestCommit();
+    showToast(label, 'success');
+  }, [requestCommit, showToast]);
+
+  // Decodes through an object URL rather than a base64 data URL: no 33%
+  // string bloat held in memory, and no FileReader round-trip. Oversized
+  // photos are reduced on a canvas and that canvas becomes the source —
+  // re-encoding it to PNG just to decode it again cost seconds on phones.
+  const handleUploadImage = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid image file (PNG, JPG, WebP).', 'error');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    const baseName = file.name.replace(/\.[^/.]+$/, '');
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast('Failed to decode image data.', 'error');
+    };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = isDesktop ? SOURCE_MAX_DESKTOP : SOURCE_MAX_MOBILE;
+      const longest = Math.max(img.naturalWidth, img.naturalHeight);
+      if (longest > maxDim) {
+        const ratio = maxDim / longest;
+        const scaled = document.createElement('canvas');
+        scaled.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+        scaled.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+        const ctx = scaled.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, scaled.width, scaled.height);
+          installImage(scaled, baseName, `Loaded ${file.name} (resized to ${scaled.width}×${scaled.height})`);
+          return;
+        }
+      }
+      installImage(img, baseName, `Loaded ${file.name}`);
+    };
+    img.src = url;
+  }, [isDesktop, installImage, showToast]);
+
+  // Image handed over from a landing/splash page via session storage
   useEffect(() => {
     try {
       const storedUpload = sessionStorage.getItem('gridsketch_custom_upload');
       const storedName = sessionStorage.getItem('gridsketch_custom_name');
-      if (storedUpload) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          setLoadedImage(img);
-          setImageName(storedName || 'Uploaded Reference');
-          sessionStorage.removeItem('gridsketch_custom_upload');
-          sessionStorage.removeItem('gridsketch_custom_name');
-        };
-        img.src = storedUpload;
-      }
+      if (!storedUpload) return;
+      const img = new Image();
+      img.onload = () => {
+        setLoadedImage(img);
+        setImageName(storedName || 'Uploaded Reference');
+        sessionStorage.removeItem('gridsketch_custom_upload');
+        sessionStorage.removeItem('gridsketch_custom_name');
+      };
+      img.src = storedUpload;
     } catch (e) {
       console.warn('Session storage check skipped:', e);
     }
   }, []);
 
-  // Undo Action
-  const handleUndo = useCallback(() => {
-    if (historyIndex > 0) {
-      isHistoryAction.current = true;
-      const targetEntry = history[historyIndex - 1];
-      setGrid(targetEntry.grid);
-      setMode(targetEntry.mode);
-      if (targetEntry.adjustments) {
-        setAdjustments(targetEntry.adjustments);
-      }
-      setTransform(targetEntry.transform);
-      setPaper(targetEntry.paper);
-      setHistoryIndex((prev) => prev - 1);
-    }
-  }, [historyIndex, history]);
-
-  // Redo Action
-  const handleRedo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      isHistoryAction.current = true;
-      const targetEntry = history[historyIndex + 1];
-      setGrid(targetEntry.grid);
-      setMode(targetEntry.mode);
-      if (targetEntry.adjustments) {
-        setAdjustments(targetEntry.adjustments);
-      }
-      setTransform(targetEntry.transform);
-      setPaper(targetEntry.paper);
-      setHistoryIndex((prev) => prev + 1);
-    }
-  }, [historyIndex, history]);
-
-  const canUndo = historyIndex > 0;
-  const canRedo = historyIndex < history.length - 1;
-
-  // Keyboard shortcut listener for undo / redo
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        if (e.shiftKey) {
-          e.preventDefault();
-          handleRedo();
-        } else {
-          e.preventDefault();
-          handleUndo();
-        }
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleUndo, handleRedo]);
-
-  // Capacitor Native Android Hardware Back Button Listener
-  useEffect(() => {
-    let removeListener: (() => void) | null = null;
-
-    const setupBackButton = async () => {
-      try {
-        const { App } = await import('@capacitor/app');
-        const listener = await App.addListener('backButton', () => {
-          if (isExportOpen) {
-            setIsExportOpen(false);
-          } else if (isPrintOpen) {
-            setIsPrintOpen(false);
-          } else if (mobileMenuDrawerOpen) {
-            setMobileMenuDrawerOpen(false);
-          } else if (mobileEditDrawerOpen) {
-            setMobileEditDrawerOpen(false);
-          } else if (layoutMode !== 'bento') {
-            setLayoutMode('bento');
-          } else {
-            App.exitApp();
-          }
-        });
-        removeListener = () => {
-          listener.remove();
-        };
-      } catch {
-        // Web environment: no hardware back button
-      }
-    };
-
-    setupBackButton();
-    return () => {
-      removeListener?.();
-    };
-  }, [isExportOpen, isPrintOpen, mobileMenuDrawerOpen, mobileEditDrawerOpen, layoutMode]);
-
-  // Upload handler with validation, memory protection and error handling
-  const handleUploadImage = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid image file (PNG, JPG, WebP).', 'error');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => {
-      showToast('Could not read image file. Please try another.', 'error');
-    };
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      const img = new Image();
-      img.onerror = () => {
-        showToast('Failed to decode image data.', 'error');
-      };
-      img.onload = () => {
-        const MAX_DIM = 4096;
-        if (img.naturalWidth > MAX_DIM || img.naturalHeight > MAX_DIM) {
-          const ratio = Math.min(MAX_DIM / img.naturalWidth, MAX_DIM / img.naturalHeight);
-          const scaledCanvas = document.createElement('canvas');
-          scaledCanvas.width = Math.round(img.naturalWidth * ratio);
-          scaledCanvas.height = Math.round(img.naturalHeight * ratio);
-          const ctx = scaledCanvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, scaledCanvas.width, scaledCanvas.height);
-            const scaledImg = new Image();
-            scaledImg.onload = () => {
-              setLoadedImage(scaledImg);
-              setImageName(file.name.replace(/\.[^/.]+$/, ''));
-              setTransform(DEFAULT_TRANSFORM);
-              pushHistory();
-              showToast(`Loaded ${file.name} (calibrated to studio resolution)`, 'success');
-            };
-            scaledImg.src = scaledCanvas.toDataURL('image/png');
-            return;
-          }
-        }
-        setLoadedImage(img);
-        setImageName(file.name.replace(/\.[^/.]+$/, ''));
-        setTransform(DEFAULT_TRANSFORM);
-        pushHistory();
-        showToast(`Loaded ${file.name}`, 'success');
-      };
-      img.src = result;
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Reset all
-  const handleResetAll = () => {
+  const handleResetAll = useCallback(() => {
     setGrid(DEFAULT_GRID);
-    setMode('original');
+    setMode(DEFAULT_MODE);
     setAdjustments(DEFAULT_ADJUSTMENTS);
     setTransform(DEFAULT_TRANSFORM);
     setPaper(DEFAULT_PAPER);
-    pushHistory();
+    setIsMovingImage(false);
+    requestCommit();
     showToast('Studio settings reset to defaults', 'info');
-  };
-
-  // Pixel Processing Pipeline
-  useEffect(() => {
-    if (!rawTransformedCanvas) return;
-
-    let canceled = false;
-    const timer = setTimeout(() => {
-      if (canceled) return;
-      setIsProcessing(true);
-      try {
-        const outCanvas = processImageCanvas(
-          rawTransformedCanvas,
-          mode,
-          adjustments
-        );
-        if (!canceled) {
-          setProcessedCanvas(outCanvas);
-        }
-      } catch (err) {
-        console.error('Error in pixel processing pipeline:', err);
-      } finally {
-        if (!canceled) {
-          setIsProcessing(false);
-        }
-      }
-    }, 10);
-
-    return () => {
-      canceled = true;
-      clearTimeout(timer);
-    };
-  }, [rawTransformedCanvas, mode, adjustments]);
+  }, [requestCommit, showToast]);
 
   const currentFilterTitle =
-    mode === 'original'
-      ? 'Original Photo'
-      : mode === 'grayscale'
-      ? 'Grayscale'
-      : mode === 'charcoal'
-      ? 'Master Charcoal'
-      : mode === 'graphite'
-      ? 'Fine Graphite'
-      : mode === 'ink'
-      ? 'Pen & Ink'
-      : 'Chiaroscuro';
+    mode === 'original' ? 'Original Photo'
+    : mode === 'grayscale' ? 'Grayscale'
+    : mode === 'charcoal' ? 'Master Charcoal'
+    : mode === 'graphite' ? 'Fine Graphite'
+    : mode === 'ink' ? 'Pen & Ink'
+    : 'Chiaroscuro';
+
+  const canvasProps = {
+    processedCanvas,
+    rawImageCanvas: sourceCanvas,
+    sourceWidth: imageWidth,
+    sourceHeight: imageHeight,
+    grid,
+    showCompare,
+    isProcessing,
+    paper,
+    showPage,
+    onToggleShowPage: handleToggleShowPage,
+    isMovingImage,
+    onToggleMoveImage: handleToggleMoveImage,
+    onPaperChange: handlePaperChange,
+    onUploadImage: handleUploadImage,
+    onTriggerUpload: triggerUpload,
+  };
+
+  const controlProps = {
+    grid,
+    onGridChange: handleGridChange,
+    paper,
+    onPaperChange: handlePaperChange,
+    mode,
+    onModeChange: handleModeChange,
+    adjustments,
+    onAdjustmentsChange: handleAdjustmentsChange,
+    transform,
+    onTransformChange: handleTransformChange,
+    imageWidth: imageWidth || 800,
+    imageHeight: imageHeight || 800,
+    baseWidth: baseDims.width || undefined,
+    baseHeight: baseDims.height || undefined,
+    isMovingImage,
+    onToggleMoveImage: handleToggleMoveImage,
+  };
 
   return (
     <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-canvas text-strong">
-      {/* Studio Header */}
       <StudioHeader
         imageName={imageName}
-        imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 0}
-        imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 0}
+        imageWidth={imageWidth}
+        imageHeight={imageHeight}
         onUploadImage={handleUploadImage}
         onResetAll={handleResetAll}
         canUndo={canUndo}
@@ -409,76 +557,27 @@ export default function EditorPage() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         showCompare={showCompare}
-        onToggleCompare={() => setShowCompare((prev) => !prev)}
-        onOpenPrint={() => setIsPrintOpen(true)}
-        onOpenExport={() => setIsExportOpen(true)}
+        onToggleCompare={handleToggleCompare}
+        onOpenPrint={openPrint}
+        onOpenExport={openExport}
         layoutMode={layoutMode}
-        onSelectLayout={(mode) => setLayoutMode(mode)}
+        onSelectLayout={setLayoutMode}
         onOpenMobileDrawer={() => setMobileMenuDrawerOpen(true)}
       />
 
-      {/* Transient status HUD */}
       {toast && <Toast message={toast.message} type={toast.type} />}
 
-      {/* 1. Mobile Fixed-Canvas Layout with Bottom Edit Sheet Drawer (md:hidden) */}
-      <div className="md:hidden flex-1 relative flex flex-col overflow-hidden no-print">
-        {/* Full-bleed Fixed Canvas Viewport */}
-        <div className="flex-1 w-full h-full relative overflow-hidden">
-          <StudioCanvas
-            processedCanvas={processedCanvas}
-            rawImageCanvas={rawTransformedCanvas}
-            grid={grid}
-            showCompare={showCompare}
-            isProcessing={isProcessing}
-            paper={paper}
-            showPage={showPage}
-            onToggleShowPage={() => setShowPage((prev) => !prev)}
-            isMovingImage={isMovingImage}
-            onToggleMoveImage={handleToggleMoveImage}
-            onPaperChange={(updates) => {
-              setPaper((prev) => ({ ...prev, ...updates }));
-            }}
-            onUploadImage={handleUploadImage}
-            onTriggerUpload={() => {
-              const fileInput = (document.getElementById('studio-file-input') ||
-                document.querySelector('input[type="file"]')) as HTMLInputElement;
-              fileInput?.click();
-            }}
-          />
-        </div>
+      {!isDesktop ? (
+        /* Phone: canvas on top, editing sheet in-flow beneath it. Exactly one
+           layout tree is mounted — the previous CSS show/hide of both trees
+           rendered every canvas and card twice. */
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden no-print">
+          <div className="flex-1 min-h-0 w-full relative overflow-hidden">
+            <StudioCanvas {...canvasProps} />
+          </div>
 
-        {/* Mobile Interactive Bottom Sheet Edit Drawer.
-            Kept mounted while the menu drawer is open: the menu is z-[100]
-            and already covers this (z-40), so unmounting only threw away the
-            drawer's state and left an empty bar during the transition. */}
-        {(
           <MobileEditDrawer
-            grid={grid}
-            onGridChange={(updates) => {
-              setGrid((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            paper={paper}
-            onPaperChange={(updates) => {
-              setPaper((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            mode={mode}
-            onModeChange={(newMode) => {
-              setMode(newMode);
-              pushHistory();
-            }}
-            adjustments={adjustments}
-            onAdjustmentsChange={handleAdjustmentsChange}
-            transform={transform}
-            onTransformChange={(updates) => {
-              setTransform((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 800}
-            imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 800}
-            isMovingImage={isMovingImage}
-            onToggleMoveImage={handleToggleMoveImage}
+            {...controlProps}
             isOpen={mobileEditDrawerOpen}
             onToggleOpen={() => setMobileEditDrawerOpen((prev) => !prev)}
             activeTab={mobileEditTab}
@@ -486,177 +585,95 @@ export default function EditorPage() {
               setMobileEditTab(tab);
               setMobileEditDrawerOpen(true);
             }}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
           />
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-1 min-h-0 overflow-hidden relative no-print">
+          {layoutMode === 'bento' ? (
+            <BentoGridDashboard
+              {...controlProps}
+              processedCanvas={processedCanvas}
+              rawImageCanvas={sourceCanvas}
+              sourceWidth={imageWidth}
+              sourceHeight={imageHeight}
+              imageName={imageName}
+              showCompare={showCompare}
+              onToggleCompare={handleToggleCompare}
+              isProcessing={isProcessing}
+              showPage={showPage}
+              onToggleShowPage={handleToggleShowPage}
+              onOpenPrint={openPrint}
+              onOpenExport={openExport}
+              onExpandFocus={() => setLayoutMode('focus')}
+              onUploadImage={handleUploadImage}
+              onTriggerUpload={triggerUpload}
+            />
+          ) : (
+            <div className="flex-1 flex overflow-hidden relative">
+              {layoutMode === 'split' && (
+                <aside className="no-print flex flex-col bg-surface border-r border-hairline z-40 shrink-0 w-96 lg:w-[440px]">
+                  <BentoWorkbench
+                    {...controlProps}
+                    onCloseMobileDrawer={() => setLayoutMode('bento')}
+                    onOpenPrint={openPrint}
+                    onOpenExport={openExport}
+                    showCompare={showCompare}
+                    onToggleCompare={handleToggleCompare}
+                  />
+                </aside>
+              )}
 
-      {/* 2. Desktop Studio Viewport (hidden md:flex) */}
-      <div className="hidden md:flex flex-1 overflow-hidden relative no-print">
-        {layoutMode === 'bento' ? (
-          /* Structural Bento Grid Dashboard: Asymmetric Multi-Column Content Cards */
-          <BentoGridDashboard
-            processedCanvas={processedCanvas}
-            rawImageCanvas={rawTransformedCanvas}
-            grid={grid}
-            onGridChange={(updates) => {
-              setGrid((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            paper={paper}
-            onPaperChange={(updates) => {
-              setPaper((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            mode={mode}
-            onModeChange={(newMode) => {
-              setMode(newMode);
-              pushHistory();
-            }}
-            adjustments={adjustments}
-            onAdjustmentsChange={handleAdjustmentsChange}
-            transform={transform}
-            onTransformChange={(updates) => {
-              setTransform((prev) => ({ ...prev, ...updates }));
-              pushHistoryDebounced();
-            }}
-            imageName={imageName}
-            imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 800}
-            imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 800}
-            showCompare={showCompare}
-            onToggleCompare={() => setShowCompare((prev) => !prev)}
-            isProcessing={isProcessing}
-            showPage={showPage}
-            onToggleShowPage={() => setShowPage((prev) => !prev)}
-            isMovingImage={isMovingImage}
-            onToggleMoveImage={handleToggleMoveImage}
-            onOpenPrint={() => setIsPrintOpen(true)}
-            onOpenExport={() => setIsExportOpen(true)}
-            onExpandFocus={() => setLayoutMode('focus')}
-            onUploadImage={handleUploadImage}
-            onTriggerUpload={() => {
-              const fileInput = (document.getElementById('studio-file-input') ||
-                document.querySelector('input[type="file"]')) as HTMLInputElement;
-              fileInput?.click();
-            }}
-          />
-        ) : (
-          /* Studio Split & Zen Focus Layouts */
-          <div className="flex-1 flex overflow-hidden relative">
-            {/* Bento Workbench Sidebar */}
-            <aside
-              className={`no-print flex flex-col bg-surface backdrop-blur-2xl border-r border-hairline z-40 shrink-0 transition-all duration-300 ease-in-out ${layoutMode === 'split' ? 'md:w-96 lg:w-[440px]' : 'hidden'}
-              `}
-            >
-              <BentoWorkbench
-                grid={grid}
-                onGridChange={(updates) => {
-                  setGrid((prev) => ({ ...prev, ...updates }));
-                  pushHistoryDebounced();
-                }}
-                paper={paper}
-                onPaperChange={(updates) => {
-                  setPaper((prev) => ({ ...prev, ...updates }));
-                  pushHistoryDebounced();
-                }}
-                mode={mode}
-                onModeChange={(newMode) => {
-                  setMode(newMode);
-                  pushHistory();
-                }}
-                adjustments={adjustments}
-                onAdjustmentsChange={handleAdjustmentsChange}
-                transform={transform}
-                onTransformChange={(updates) => {
-                  setTransform((prev) => ({ ...prev, ...updates }));
-                  pushHistoryDebounced();
-                }}
-                imageWidth={processedCanvas?.width || loadedImage?.naturalWidth || 800}
-                imageHeight={processedCanvas?.height || loadedImage?.naturalHeight || 800}
-                isMovingImage={isMovingImage}
-                onToggleMoveImage={handleToggleMoveImage}
-                onCloseMobileDrawer={() => setLayoutMode('bento')}
-                onOpenPrint={() => setIsPrintOpen(true)}
-                onOpenExport={() => setIsExportOpen(true)}
-                showCompare={showCompare}
-                onToggleCompare={() => setShowCompare((prev) => !prev)}
-              />
-            </aside>
+              <main className="flex-1 h-full relative overflow-hidden flex flex-col">
+                <StudioCanvas {...canvasProps} />
+              </main>
+            </div>
+          )}
+        </div>
+      )}
 
-            {/* Center Canvas Viewport */}
-            <main className="flex-1 h-full relative overflow-hidden flex flex-col">
-              <StudioCanvas
-                processedCanvas={processedCanvas}
-                rawImageCanvas={rawTransformedCanvas}
-                grid={grid}
-                showCompare={showCompare}
-                isProcessing={isProcessing}
-                paper={paper}
-                showPage={showPage}
-                onToggleShowPage={() => setShowPage((prev) => !prev)}
-                isMovingImage={isMovingImage}
-                onToggleMoveImage={handleToggleMoveImage}
-                onPaperChange={(updates) => {
-                  setPaper((prev) => ({ ...prev, ...updates }));
-                }}
-                onUploadImage={handleUploadImage}
-                onTriggerUpload={() => {
-                  const fileInput = (document.getElementById('studio-file-input') ||
-                    document.querySelector('input[type="file"]')) as HTMLInputElement;
-                  fileInput?.click();
-                }}
-              />
-            </main>
-          </div>
-        )}
-      </div>
-
-      {/* Slide-out Mobile Navigation Drawer */}
       <MobileMenuDrawer
         isOpen={mobileMenuDrawerOpen}
         onClose={() => setMobileMenuDrawerOpen(false)}
         onUploadImage={handleUploadImage}
-        onTriggerUpload={() => {
-          const fileInput = (document.getElementById('studio-file-input') ||
-            document.querySelector('input[type="file"]')) as HTMLInputElement;
-          fileInput?.click();
-        }}
+        onTriggerUpload={triggerUpload}
         currentImageName={imageName}
         onResetAll={handleResetAll}
         canUndo={canUndo}
         canRedo={canRedo}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onOpenPrint={() => setIsPrintOpen(true)}
-        onOpenExport={() => setIsExportOpen(true)}
+        onOpenPrint={openPrint}
+        onOpenExport={openExport}
         showCompare={showCompare}
-        onToggleCompare={() => setShowCompare((prev) => !prev)}
+        onToggleCompare={handleToggleCompare}
         onOpenPermissions={() => setIsPermissionDialogOpen(true)}
       />
 
-      {/* Export Modal */}
       <ExportModal
         isOpen={isExportOpen}
-        onClose={() => setIsExportOpen(false)}
-        processedCanvas={processedCanvas}
-        rawImageCanvas={rawTransformedCanvas}
+        onClose={closeExport}
+        processedCanvas={exportCanvas}
+        rawImageCanvas={sourceCanvas}
         imageName={imageName}
         grid={grid}
         paper={paper}
         currentFilterName={currentFilterTitle}
       />
 
-      {/* Print Modal */}
       <PrintModal
         isOpen={isPrintOpen}
-        onClose={() => setIsPrintOpen(false)}
-        processedCanvas={processedCanvas}
-        rawImageCanvas={rawTransformedCanvas}
+        onClose={closePrint}
+        processedCanvas={exportCanvas}
+        rawImageCanvas={sourceCanvas}
         imageName={imageName}
         grid={grid}
         paper={paper}
       />
 
-      {/* Storage & Media Permission Dialog */}
       <PermissionDialog
         isOpen={isPermissionDialogOpen}
         onClose={() => setIsPermissionDialogOpen(false)}

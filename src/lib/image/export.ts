@@ -50,7 +50,9 @@ export function createExportCanvas(
   }
 
   const isBlankGrid = exportMode === 'blank_grid';
-  const isPage = paper && paper.preset !== 'Custom';
+  // The studio always previews the photo framed on the sheet (Custom sizes
+  // included), so export frames it the same way.
+  const isPage = !!paper;
 
   let exportW: number;
   let exportH: number;
@@ -129,7 +131,7 @@ export function createExportCanvas(
     ctx.save();
     ctx.translate(contentOriginX, contentOriginY);
     if (!isBlankGrid && target === 'image' && isPage && drawImgW > 0 && drawImgH > 0) {
-      drawGridOverlayOnRect(ctx, drawImgX, drawImgY, drawImgW, drawImgH, effectiveGrid, includeLabels, paper);
+      drawGridOverlayOnRect(ctx, drawImgX, drawImgY, drawImgW, drawImgH, effectiveGrid, includeLabels, paper, exportW);
     } else {
       drawGridOverlay(ctx, exportW, exportH, effectiveGrid, includeLabels, paper);
     }
@@ -452,13 +454,6 @@ export async function downloadImage(
         console.warn('ExternalStorage copy skipped:', e);
       }
 
-      // 3. Trigger web download in WebView as extra assurance
-      try {
-        triggerFileDownload(dataUrl, cleanFilename);
-      } catch {
-        // Fallback
-      }
-
       confetti({
         particleCount: 50,
         spread: 60,
@@ -719,12 +714,6 @@ export async function downloadPosterPdf(
         });
       } catch (e) {
         console.warn('Documents save fallback:', e);
-      }
-
-      try {
-        doc.save(cleanFilename);
-      } catch {
-        // Ignore webview save
       }
 
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.8 } });
@@ -1045,12 +1034,6 @@ export async function downloadPdf(
         });
       } catch (docErr) {
         console.warn('Downloads save copy skipped:', docErr);
-      }
-
-      try {
-        doc.save(cleanFilename);
-      } catch {
-        // Ignore webview save
       }
 
       confetti({

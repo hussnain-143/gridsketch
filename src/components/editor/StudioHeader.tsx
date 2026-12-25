@@ -196,11 +196,11 @@ export function StudioHeader({
           </div>
         )}
 
-        {/* Compare Toggle (Desktop & Mobile) */}
+        {/* Compare Toggle (desktop; phones use the HUD hold-to-compare and the menu) */}
         {hasImage && (
           <button
             onClick={onToggleCompare}
-            className={`h-11 w-11 sm:h-10 sm:w-10 rounded-md border transition-colors active:scale-[0.97] flex items-center justify-center shrink-0 ${ showCompare
+            className={`hidden md:flex h-10 w-10 rounded-md border transition-colors active:scale-[0.97] items-center justify-center shrink-0 ${ showCompare
                 ? 'bg-accent/20 text-accent border-accent/50'
                 : 'bg-surface hover:bg-accent/10 text-accent border-line hover:border-accent/40'
             }`}
@@ -221,12 +221,13 @@ export function StudioHeader({
           </button>
         )}
 
-        {/* Desktop Export Button */}
+        {/* Export Button — primary action, reachable on every breakpoint */}
         {hasImage && (
           <button
             onClick={onOpenExport}
-            className="hidden md:flex h-10 w-10 items-center justify-center rounded-md transition-colors active:scale-[0.97] bg-accent text-oncolor hover:bg-accent-lo font-semibold"
+            className="h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-md transition-colors active:scale-[0.97] bg-accent text-oncolor hover:bg-accent-lo font-semibold touch-manipulation cursor-pointer shrink-0"
             title="Export Artwork"
+            aria-label="Export Artwork"
           >
             <Download className="w-4 h-4 stroke-[2.4]" />
           </button>

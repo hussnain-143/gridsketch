@@ -19,6 +19,8 @@ import { BlueprintStatsBentoCard } from './BlueprintStatsBentoCard';
 interface BentoGridDashboardProps {
   processedCanvas: HTMLCanvasElement | null;
   rawImageCanvas: HTMLCanvasElement | null;
+  sourceWidth?: number;
+  sourceHeight?: number;
   grid: GridConfig;
   onGridChange: (updates: Partial<GridConfig>) => void;
   paper: PaperConfig;
@@ -32,6 +34,9 @@ interface BentoGridDashboardProps {
   imageName: string;
   imageWidth: number;
   imageHeight: number;
+  /** Rotated, uncropped source size — feeds the crop card's aspect presets. */
+  baseWidth?: number;
+  baseHeight?: number;
   showCompare: boolean;
   onToggleCompare: () => void;
   isProcessing: boolean;
@@ -49,6 +54,8 @@ interface BentoGridDashboardProps {
 export function BentoGridDashboard({
   processedCanvas,
   rawImageCanvas,
+  sourceWidth,
+  sourceHeight,
   grid,
   onGridChange,
   paper,
@@ -62,6 +69,8 @@ export function BentoGridDashboard({
   imageName,
   imageWidth,
   imageHeight,
+  baseWidth,
+  baseHeight,
   showCompare,
   onToggleCompare,
   isProcessing,
@@ -92,6 +101,8 @@ export function BentoGridDashboard({
           <CanvasHeroBentoCard
             processedCanvas={processedCanvas}
             rawImageCanvas={rawImageCanvas}
+            sourceWidth={sourceWidth}
+            sourceHeight={sourceHeight}
             grid={grid}
             paper={paper}
             showCompare={showCompare}
@@ -157,6 +168,8 @@ export function BentoGridDashboard({
             transform={transform}
             imageWidth={imageWidth}
             imageHeight={imageHeight}
+            baseWidth={baseWidth}
+            baseHeight={baseHeight}
             onChange={onTransformChange}
             colSpan="col-span-1 lg:col-span-1 xl:col-span-1"
           />

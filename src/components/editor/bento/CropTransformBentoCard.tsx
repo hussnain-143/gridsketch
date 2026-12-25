@@ -19,8 +19,16 @@ import {
 
 interface CropTransformBentoCardProps {
   transform: TransformConfig;
+  /** Dimensions of the current (possibly already cropped) output. */
   imageWidth: number;
   imageHeight: number;
+  /**
+   * Dimensions of the rotated-but-uncropped source. Crop rectangles are
+   * normalised against this, so aspect presets must be computed from it —
+   * using the already-cropped output compounded the crop on every pick.
+   */
+  baseWidth?: number;
+  baseHeight?: number;
   onChange: (updates: Partial<TransformConfig>) => void;
   colSpan?: string;
 }
@@ -38,18 +46,22 @@ export function CropTransformBentoCard({
   transform,
   imageWidth,
   imageHeight,
+  baseWidth,
+  baseHeight,
   onChange,
   colSpan = '',
 }: CropTransformBentoCardProps) {
-  const handleRotateCW = () => {
-    const next = ((transform.rotation + 90) % 360) as 0 | 90 | 180 | 270;
-    onChange({ rotation: next });
+  const srcW = baseWidth && baseWidth > 0 ? baseWidth : imageWidth;
+  const srcH = baseHeight && baseHeight > 0 ? baseHeight : imageHeight;
+  // A 90° turn swaps the axes the crop was normalised against, so an aspect
+  // preset would come out transposed. Clear it and let the user re-pick.
+  const rotateBy = (deg: 90 | 270) => {
+    const next = ((transform.rotation + deg) % 360) as 0 | 90 | 180 | 270;
+    const hasPreset = transform.aspectRatio !== 'original' && transform.crop;
+    onChange(hasPreset ? { rotation: next, aspectRatio: 'original', crop: null } : { rotation: next });
   };
-
-  const handleRotateCCW = () => {
-    const next = ((transform.rotation + 270) % 360) as 0 | 90 | 180 | 270;
-    onChange({ rotation: next });
-  };
+  const handleRotateCW = () => rotateBy(90);
+  const handleRotateCCW = () => rotateBy(270);
 
   const handleSelectAspectRatio = (preset: AspectRatioPreset) => {
     if (preset === 'original') {
@@ -61,7 +73,7 @@ export function CropTransformBentoCard({
     if (!item || !item.ratio) return;
 
     const targetRatio = item.ratio;
-    const currentRatio = imageWidth / Math.max(1, imageHeight);
+    const currentRatio = srcW / Math.max(1, srcH);
 
     let cropW = 1.0;
     let cropH = 1.0;

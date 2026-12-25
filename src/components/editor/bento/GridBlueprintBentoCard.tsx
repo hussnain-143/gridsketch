@@ -78,8 +78,10 @@ export function GridBlueprintBentoCard({
   imageHeight = 800,
   colSpan = '',
 }: GridBlueprintBentoCardProps) {
-  const [activeTab, setActiveTab] = useState<GridSizeMode>(grid.gridMode || 'number');
-  const [sizeUnit, setSizeUnit] = useState<GridSizeUnit>(grid.sizeUnit || 'mm');
+  // Tab and unit are derived from the grid itself so undo, redo, presets and
+  // Reset All all land the card on the state the canvas is actually showing.
+  const activeTab: GridSizeMode = grid.gridMode || 'number';
+  const sizeUnit: GridSizeUnit = grid.sizeUnit || 'mm';
 
   const safePaper: PaperConfig = paper || {
     preset: 'A4',
@@ -101,13 +103,26 @@ export function GridBlueprintBentoCard({
     grid
   );
 
-  const [targetCellSize, setTargetCellSize] = useState<number>(() => {
-    if (grid.cellSize) return grid.cellSize;
-    if (sizeUnit === 'mm') return Math.round(scaleAnalysis.cellWidthMm) || 25;
-    if (sizeUnit === 'cm') return parseFloat((scaleAnalysis.cellWidthMm / 10).toFixed(1)) || 2.5;
-    if (sizeUnit === 'in') return parseFloat(scaleAnalysis.cellWidthIn.toFixed(2)) || 1.0;
-    return Math.round(imageWidth / grid.columns) || 100;
-  });
+  const suggestedCellSize = (unit: GridSizeUnit): number => {
+    if (unit === 'mm') return Math.round(scaleAnalysis.cellWidthMm) || 25;
+    if (unit === 'cm') return parseFloat((scaleAnalysis.cellWidthMm / 10).toFixed(1)) || 2.5;
+    if (unit === 'in') return parseFloat(scaleAnalysis.cellWidthIn.toFixed(2)) || 1.0;
+    return Math.round(imageWidth / Math.max(1, grid.columns)) || 100;
+  };
+
+  // The number field is the one piece of local state: it holds what the user
+  // is typing before it is valid, and follows the grid whenever that changes
+  // from elsewhere.
+  const [targetCellSize, setTargetCellSize] = useState<number>(
+    () => grid.cellSize ?? suggestedCellSize(sizeUnit)
+  );
+  const [syncedCellSize, setSyncedCellSize] = useState<number | undefined>(grid.cellSize);
+  if (grid.cellSize !== syncedCellSize) {
+    setSyncedCellSize(grid.cellSize);
+    if (typeof grid.cellSize === 'number' && grid.cellSize > 0) {
+      setTargetCellSize(grid.cellSize);
+    }
+  }
 
   const getCellSizeInMm = (val: number, unit: GridSizeUnit): number => {
     switch (unit) {
@@ -142,9 +157,8 @@ export function GridBlueprintBentoCard({
   const handleUnitChange = (newUnit: GridSizeUnit) => {
     const currentMm = getCellSizeInMm(targetCellSize, sizeUnit);
     const converted = convertFromMm(currentMm, newUnit);
-    setSizeUnit(newUnit);
     setTargetCellSize(converted);
-    onChange({ sizeUnit: newUnit, cellSize: converted });
+    applyCellSize(converted, newUnit);
   };
 
   const applyCellSize = (sizeVal: number, unit: GridSizeUnit) => {
@@ -155,13 +169,8 @@ export function GridBlueprintBentoCard({
     let newRows = grid.rows;
 
     if (unit === 'px') {
-      const baseCols = Math.max(1, Math.min(100, Math.ceil(imageWidth / validSize)));
-      newCols = baseCols;
-      if (grid.lockAspectRatio) {
-        newRows = Math.max(1, Math.min(100, Math.ceil(imageHeight / validSize)));
-      } else {
-        newRows = Math.max(1, Math.min(100, Math.ceil(imageHeight / validSize)));
-      }
+      newCols = Math.max(1, Math.min(100, Math.ceil(imageWidth / validSize)));
+      newRows = Math.max(1, Math.min(100, Math.ceil(imageHeight / validSize)));
     } else {
       const targetMm = getCellSizeInMm(validSize, unit);
       if (targetMm > 0) {
@@ -187,26 +196,26 @@ export function GridBlueprintBentoCard({
   };
 
   const handlePresetSelect = (preset: typeof PRESET_GRIDS[0]) => {
-    onChange({ rows: preset.rows, columns: preset.cols, gridMode: 'number' });
+    onChange({ rows: preset.rows, columns: preset.cols, gridMode: 'number', exactCellSize: false });
   };
 
   const handleColsChange = (cols: number) => {
     if (grid.lockAspectRatio) {
       const ratio = scaleAnalysis.paperHeightMm / Math.max(1, scaleAnalysis.paperWidthMm);
-      const newRows = Math.max(1, Math.min(60, Math.round(cols * ratio)));
-      onChange({ columns: cols, rows: newRows, gridMode: 'number' });
+      const newRows = Math.max(1, Math.min(40, Math.round(cols * ratio)));
+      onChange({ columns: cols, rows: newRows, gridMode: 'number', exactCellSize: false });
     } else {
-      onChange({ columns: cols, gridMode: 'number' });
+      onChange({ columns: cols, gridMode: 'number', exactCellSize: false });
     }
   };
 
   const handleRowsChange = (rows: number) => {
     if (grid.lockAspectRatio) {
       const ratio = scaleAnalysis.paperWidthMm / Math.max(1, scaleAnalysis.paperHeightMm);
-      const newCols = Math.max(1, Math.min(60, Math.round(rows * ratio)));
-      onChange({ rows, columns: newCols, gridMode: 'number' });
+      const newCols = Math.max(1, Math.min(40, Math.round(rows * ratio)));
+      onChange({ rows, columns: newCols, gridMode: 'number', exactCellSize: false });
     } else {
-      onChange({ rows, gridMode: 'number' });
+      onChange({ rows, gridMode: 'number', exactCellSize: false });
     }
   };
 
@@ -231,11 +240,10 @@ export function GridBlueprintBentoCard({
           value={activeTab}
           onChange={(val) => {
             const nextMode = val as GridSizeMode;
-            setActiveTab(nextMode);
             if (nextMode === 'size') {
               applyCellSize(targetCellSize, sizeUnit);
             } else {
-              onChange({ gridMode: nextMode });
+              onChange({ gridMode: nextMode, exactCellSize: false });
             }
           }}
           cols={2}
@@ -401,9 +409,17 @@ export function GridBlueprintBentoCard({
                 max={sizeUnit === 'px' ? 1000 : 200}
                 value={targetCellSize}
                 onChange={(e) => {
-                  const val = parseFloat(e.target.value) || 1;
+                  const val = parseFloat(e.target.value);
+                  if (!Number.isFinite(val) || val <= 0) {
+                    setTargetCellSize(Number.isFinite(val) ? val : 0);
+                    return;
+                  }
                   applyCellSize(val, sizeUnit);
                 }}
+                onBlur={() => {
+                  if (!(targetCellSize > 0)) applyCellSize(suggestedCellSize(sizeUnit), sizeUnit);
+                }}
+                inputMode="decimal"
                 className="w-full glass-input rounded-xl px-3 py-2 text-strong font-mono text-sm font-bold focus:outline-none transition-colors pr-12"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-accent uppercase pointer-events-none">

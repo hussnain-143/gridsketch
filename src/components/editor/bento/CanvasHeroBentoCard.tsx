@@ -14,6 +14,8 @@ import {
 interface CanvasHeroBentoCardProps {
   processedCanvas: HTMLCanvasElement | null;
   rawImageCanvas: HTMLCanvasElement | null;
+  sourceWidth?: number;
+  sourceHeight?: number;
   grid: GridConfig;
   paper: PaperConfig;
   showCompare: boolean;
@@ -36,6 +38,8 @@ interface CanvasHeroBentoCardProps {
 export function CanvasHeroBentoCard({
   processedCanvas,
   rawImageCanvas,
+  sourceWidth,
+  sourceHeight,
   grid,
   paper,
   showCompare,
@@ -95,6 +99,8 @@ export function CanvasHeroBentoCard({
         <StudioCanvas
           processedCanvas={processedCanvas}
           rawImageCanvas={rawImageCanvas}
+          sourceWidth={sourceWidth}
+          sourceHeight={sourceHeight}
           grid={grid}
           showCompare={showCompare}
           isProcessing={isProcessing}

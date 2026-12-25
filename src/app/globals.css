@@ -383,28 +383,32 @@ input[type="range"]:disabled {
   .print-only {
     display: block !important;
   }
-  .print-container {
-    width: 100vw !important;
-    height: 100vh !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
+  /* Everything disappears except the virtual sheet. `visibility` rather than
+     `display` so the sheet keeps its layout box while its ancestors (the
+     dialog backdrop, the editor behind it) drop out of the printout. */
+  body * {
+    visibility: hidden !important;
+  }
+  #printable-virtual-sheet,
+  #printable-virtual-sheet * {
+    visibility: visible !important;
   }
   #printable-virtual-sheet {
     position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
+    inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
     max-width: none !important;
+    aspect-ratio: auto !important;
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: transparent !important;
+    background: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
   #printable-virtual-sheet canvas {
     max-width: 100% !important;
